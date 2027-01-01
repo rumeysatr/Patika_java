@@ -1,0 +1,81 @@
+@startuml
+!pragma layout smetana
+skinparam backgroundColor #FFFFFF
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam roundcorner 6
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 11
+skinparam classFontStyle bold
+skinparam packageStyle rectangle
+skinparam linetype ortho
+skinparam nodesep 26
+skinparam ranksep 30
+
+title PatikaCV — UML Class Diagram: Patterns (Strategy, Builder, Template Method)
+
+package "service.score" #FDF4F7 {
+    interface CvScoreStrategy {
+        + type() : CvScoreType
+        + evaluate(user) : CvScoreResult
+    }
+
+    class StandardCvScoreStrategy {
+        + type() : CvScoreType = STRENGTH
+    }
+
+    class CompletenessCvScoreStrategy {
+        + type() : CvScoreType = COMPLETENESS
+    }
+
+    class CvScoreService {
+        - strategies : Map<CvScoreType, CvScoreStrategy>
+        + evaluate(user) : CvScoreSummary
+    }
+
+    CvScoreStrategy <|.. StandardCvScoreStrategy
+    CvScoreStrategy <|.. CompletenessCvScoreStrategy
+    CvScoreService o-- "2" CvScoreStrategy
+}
+
+package "service.document" #F6FAF9 {
+    class CvTextDocumentBuilder {
+        - content : StringBuilder
+        + heading(text) : CvTextDocumentBuilder
+        + subheading(text) : CvTextDocumentBuilder
+        + line(text) : CvTextDocumentBuilder
+        + section(title) : CvTextDocumentBuilder
+        + paragraph(text) : CvTextDocumentBuilder
+        + build() : String
+    }
+
+    class CvDocumentService {
+        + generate(user) : String
+        + fileName(user) : String
+    }
+
+    CvDocumentService --> CvTextDocumentBuilder : uses
+}
+
+package "service.export" #FFF8EC {
+    abstract class AbstractCsvExporter<T> {
+        + export(writer, records) : void
+        # header() : String
+        # row(record) : String
+        # escape(value) : String
+    }
+
+    class CvUserCsvExporter
+    AbstractCsvExporter <|-- CvUserCsvExporter
+}
+
+package "repository" #F5F5F5 {
+    class CvUserSpecifications {
+        + belongsToAdmin(adminId)
+        + matches(text)
+        + hasMilitaryStatus(status)
+        + minExperience(years)
+        + hasRetentionStatus(status)
+    }
+}
+@enduml

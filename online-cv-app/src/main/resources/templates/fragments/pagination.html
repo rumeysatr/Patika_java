@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<body>
+<nav th:fragment="pagination(page, basePath, size, filterQuery)" class="pagination-wrapper"
+     th:if="${page.totalPages > 1}" aria-label="Sayfalama">
+    <span class="pagination-summary"
+          th:text="|Toplam ${page.totalElements} kayıt · Sayfa ${page.number + 1} / ${page.totalPages}|">Toplam 0 kayıt</span>
+    <ul class="pagination app-pagination mb-0">
+        <li class="page-item" th:classappend="${page.first} ? ' disabled' : ''">
+            <a class="page-link" th:with="targetUrl=${@pages.url(basePath, 0, size, filterQuery)}"
+               th:href="${targetUrl}" aria-label="İlk sayfa">
+                <i class="bi bi-chevron-double-left"></i>
+            </a>
+        </li>
+        <li class="page-item" th:classappend="${page.first} ? ' disabled' : ''">
+            <a class="page-link" th:with="targetUrl=${@pages.url(basePath, page.number - 1, size, filterQuery)}"
+               th:href="${targetUrl}" aria-label="Önceki sayfa">
+                <i class="bi bi-chevron-left"></i>
+            </a>
+        </li>
+        <li class="page-item" th:each="i : ${@pages.window(page)}"
+            th:classappend="${i == page.number} ? ' active' : ''">
+            <a class="page-link" th:text="${i + 1}"
+               th:with="targetUrl=${@pages.url(basePath, i, size, filterQuery)}"
+               th:href="${targetUrl}">1</a>
+        </li>
+        <li class="page-item" th:classappend="${page.last} ? ' disabled' : ''">
+            <a class="page-link" th:with="targetUrl=${@pages.url(basePath, page.number + 1, size, filterQuery)}"
+               th:href="${targetUrl}" aria-label="Sonraki sayfa">
+                <i class="bi bi-chevron-right"></i>
+            </a>
+        </li>
+        <li class="page-item" th:classappend="${page.last} ? ' disabled' : ''">
+            <a class="page-link" th:with="targetUrl=${@pages.url(basePath, page.totalPages - 1, size, filterQuery)}"
+               th:href="${targetUrl}" aria-label="Son sayfa">
+                <i class="bi bi-chevron-double-right"></i>
+            </a>
+        </li>
+    </ul>
+</nav>
+</body>
+</html>

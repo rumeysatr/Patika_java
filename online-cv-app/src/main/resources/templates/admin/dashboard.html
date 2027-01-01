@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head(${pageTitle})}"></head>
+<body class="app-body">
+<div class="app-shell">
+    <aside th:replace="~{fragments/sidebar :: sidebar('admin', 'dashboard')}"></aside>
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <div class="app-main">
+        <header th:replace="~{fragments/topbar :: topbar(${currentUserDisplayName}, 'İnsan Kaynakları', 'admin')}"></header>
+
+        <main class="app-content">
+            <div th:replace="~{fragments/flash :: flash}"></div>
+
+            <section class="page-intro">
+                <div>
+                    <span class="eyebrow">Genel Bakış</span>
+                    <h2>İnsan kaynakları paneline hoş geldiniz</h2>
+                    <p th:text="|${todayLabel} · CV havuzu ve KVKK saklama durumları canlı olarak veritabanından okunur.|">01 Ocak 2027</p>
+                </div>
+                <div class="page-intro-actions">
+                    <a th:href="@{/admin/export/candidates.csv}" class="btn btn-soft">
+                        <i class="bi bi-filetype-csv"></i> CSV İndir
+                    </a>
+                    <a th:href="@{/admin/candidates}" class="btn btn-brand">
+                        <i class="bi bi-folder2-open"></i> CV Havuzu
+                    </a>
+                </div>
+            </section>
+
+            <div class="row g-3">
+                <div class="col-sm-6 col-xl-3">
+                    <div class="stat-card">
+                        <span class="stat-icon stat-icon-plum"><i class="bi bi-people"></i></span>
+                        <div class="stat-body">
+                            <span class="stat-label">Toplam Kullanıcı</span>
+                            <strong class="stat-value" th:text="${dashboard.userCount}">5</strong>
+                            <small class="stat-note" th:text="|${dashboard.activeCount} aktif · ${dashboard.blockedCount} bloke|">5 aktif · 0 bloke</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-xl-3">
+                    <div class="stat-card">
+                        <span class="stat-icon stat-icon-green"><i class="bi bi-shield-check"></i></span>
+                        <div class="stat-body">
+                            <span class="stat-label">Geçerli CV</span>
+                            <strong class="stat-value" th:text="${dashboard.validRetentionCount}">3</strong>
+                            <small class="stat-note" th:text="|${dashboard.expiringRetentionCount} yakında · ${dashboard.expiredRetentionCount} süresi dolmuş|">1 yakında · 1 süresi dolmuş</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-xl-3">
+                    <div class="stat-card">
+                        <span class="stat-icon stat-icon-gold"><i class="bi bi-bar-chart"></i></span>
+                        <div class="stat-body">
+                            <span class="stat-label">Ortalama Deneyim</span>
+                            <strong class="stat-value" th:text="|${dashboard.averageExperience} yıl|">4.0 yıl</strong>
+                            <small class="stat-note">Kayıtlı kullanıcılar</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-xl-3">
+                    <div class="stat-card">
+                        <span class="stat-icon stat-icon-rose"><i class="bi bi-box-arrow-in-right"></i></span>
+                        <div class="stat-body">
+                            <span class="stat-label">Bugün Giriş Yapan</span>
+                            <strong class="stat-value" th:text="${dashboard.todayLoginCount}">2</strong>
+                            <small class="stat-note">Kullanıcı oturumları</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-4 mt-1">
+                <div class="col-xl-7">
+                    <section class="panel h-100">
+                        <div class="panel-header">
+                            <div>
+                                <h3>Alanlara Göre CV Dağılımı</h3>
+                                <p>Kayıtlı kullanıcıların alan payları</p>
+                            </div>
+                            <span class="badge-soft badge-info">Stream API</span>
+                        </div>
+                        <div class="chart-bars" th:if="${!#lists.isEmpty(dashboard.fieldDistribution)}">
+                            <div class="chart-col" th:each="stat : ${dashboard.fieldDistribution}">
+                                <span class="chart-value" th:text="|${stat.userCount} kişi|">2 kişi</span>
+                                <div class="chart-bar-wrap">
+                                    <div class="chart-bar"
+                                         th:style="|height: ${stat.sharePercent > 0 ? stat.sharePercent : 4}%|"
+                                         th:title="|${stat.fieldLabel} · ${stat.userCount} kişi · %${stat.sharePercent}|"></div>
+                                </div>
+                                <span class="chart-label" th:text="${stat.fieldLabel}">Yazılım</span>
+                                <span class="chart-count" th:text="|%${stat.sharePercent}|">%40</span>
+                            </div>
+                        </div>
+                        <div th:if="${#lists.isEmpty(dashboard.fieldDistribution)}" class="empty-state">
+                            <i class="bi bi-bar-chart"></i>
+                            <strong>Veri yok</strong>
+                        </div>
+                    </section>
+                </div>
+
+                <div class="col-xl-5">
+                    <section class="panel h-100">
+                        <div class="panel-header">
+                            <div>
+                                <h3>KVKK Saklama Özeti</h3>
+                                <p>CV saklama sürelerinin dağılımı</p>
+                            </div>
+                        </div>
+                        <div class="retention-summary">
+                            <div class="retention-row">
+                                <div class="retention-row-head">
+                                    <span><i class="bi bi-shield-check text-success"></i> Geçerli</span>
+                                    <strong th:text="${dashboard.validRetentionCount}">3</strong>
+                                </div>
+                                <div class="dept-track">
+                                    <div class="dept-fill dept-fill-green"
+                                         th:style="|width: ${dashboard.userCount == 0 ? 0 : (dashboard.validRetentionCount * 100 / dashboard.userCount)}%|"></div>
+                                </div>
+                            </div>
+                            <div class="retention-row">
+                                <div class="retention-row-head">
+                                    <span><i class="bi bi-hourglass-split text-warning"></i> 30 gün içinde dolacak</span>
+                                    <strong th:text="${dashboard.expiringRetentionCount}">1</strong>
+                                </div>
+                                <div class="dept-track">
+                                    <div class="dept-fill dept-fill-gold"
+                                         th:style="|width: ${dashboard.userCount == 0 ? 0 : (dashboard.expiringRetentionCount * 100 / dashboard.userCount)}%|"></div>
+                                </div>
+                            </div>
+                            <div class="retention-row">
+                                <div class="retention-row-head">
+                                    <span><i class="bi bi-exclamation-octagon text-danger"></i> Süresi doldu</span>
+                                    <strong th:text="${dashboard.expiredRetentionCount}">1</strong>
+                                </div>
+                                <div class="dept-track">
+                                    <div class="dept-fill dept-fill-rose"
+                                         th:style="|width: ${dashboard.userCount == 0 ? 0 : (dashboard.expiredRetentionCount * 100 / dashboard.userCount)}%|"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="info-callout mt-3">
+                            <i class="bi bi-shield-lock"></i>
+                            <span>Saklama süresi dolan CV'ler silinmez; “süresi doldu” olarak işaretlenir. Kullanıcı panelinden süresini yenileyebilir.</span>
+                        </div>
+                    </section>
+                </div>
+            </div>
+
+            <div class="row g-4 mt-1">
+                <div class="col-xl-7">
+                    <section class="panel h-100">
+                        <div class="panel-header">
+                            <div>
+                                <h3>Yeni Kullanıcılar</h3>
+                                <p>Son kayıt olan CV sahipleri</p>
+                            </div>
+                            <a th:href="@{/admin/candidates}" class="btn btn-sm btn-soft">Tümü <i class="bi bi-arrow-right"></i></a>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table app-table align-middle mb-0">
+                                <thead>
+                                <tr>
+                                    <th>Kullanıcı</th>
+                                    <th>Alan / Deneyim</th>
+                                    <th>KVKK Saklama</th>
+                                    <th>Durum</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr th:each="user : ${dashboard.recentUsers}">
+                                    <td>
+                                        <div class="customer-cell">
+                                            <span class="mini-avatar" th:text="${#strings.substring(user.fullName, 0, 1)}">A</span>
+                                            <div>
+                                                <a class="table-link" th:href="@{/admin/candidates/{id}(id=${user.id})}">
+                                                    <strong th:text="${user.fullName}">Ayşe Yılmaz</strong>
+                                                </a>
+                                                <small th:text="|@${user.username}|">@ayse</small>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <span class="badge-soft badge-info" th:text="${user.fieldLabel}">Yazılım</span>
+                                        <small class="cell-sub" th:text="|${user.experienceYears} yıl|">5 yıl</small>
+                                    </td>
+                                    <td>
+                                        <span class="badge-soft"
+                                              th:classappend="${user.retentionStatus.name() == 'EXPIRED' ? ' badge-danger' : (user.retentionStatus.name() == 'EXPIRING_SOON' ? ' badge-warning' : ' badge-success')}"
+                                              th:text="${user.retentionLabel}">Geçerli</span>
+                                        <small class="cell-sub" th:text="${#temporals.format(user.cvRetentionUntil, 'dd MMM yyyy')}">01 Kas 2027</small>
+                                    </td>
+                                    <td>
+                                        <span class="badge-soft"
+                                              th:classappend="${user.accountStatus.name() == 'ACTIVE'} ? ' badge-success' : ' badge-danger'"
+                                              th:text="${user.statusLabel}">Aktif</span>
+                                    </td>
+                                </tr>
+                                <tr th:if="${#lists.isEmpty(dashboard.recentUsers)}">
+                                    <td colspan="4">
+                                        <div class="empty-state">
+                                            <i class="bi bi-people"></i>
+                                            <strong>Henüz kullanıcı yok</strong>
+                                        </div>
+                                    </td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+                </div>
+
+                <div class="col-xl-5">
+                    <section class="panel h-100">
+                        <div class="panel-header">
+                            <div>
+                                <h3>Bugünün Girişleri</h3>
+                                <p>Bugün sisteme giren kullanıcılar</p>
+                            </div>
+                        </div>
+                        <ul class="timeline-list" th:if="${!#lists.isEmpty(dashboard.recentLogins)}">
+                            <li th:each="login : ${dashboard.recentLogins}">
+                                <span class="timeline-dot"></span>
+                                <div>
+                                    <strong th:text="${login.fullName}">Ayşe Yılmaz</strong>
+                                    <small th:text="|@${login.username} · ${#temporals.format(login.occurredAt, 'HH:mm')} · ${login.ipAddress}|">@ayse · 17:00 · 127.0.0.1</small>
+                                </div>
+                            </li>
+                        </ul>
+                        <div th:if="${#lists.isEmpty(dashboard.recentLogins)}" class="empty-state compact">
+                            <i class="bi bi-box-arrow-in-right"></i>
+                            <span>Bugün henüz giriş yapılmadı.</span>
+                        </div>
+                        <a th:href="@{/admin/audits}" class="btn btn-soft w-100 mt-3">
+                            <i class="bi bi-clipboard-check"></i> Tüm Denetim Kayıtları
+                        </a>
+                    </section>
+                </div>
+            </div>
+        </main>
+
+        <footer class="app-footer">
+            <span>PatikaCV · Spring Boot online CV projesi</span>
+            <span>© 2027</span>
+        </footer>
+    </div>
+</div>
+<div th:replace="~{fragments/scripts :: scripts}"></div>
+</body>
+</html>

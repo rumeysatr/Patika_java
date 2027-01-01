@@ -1,0 +1,216 @@
+@startuml
+!pragma layout smetana
+skinparam backgroundColor #FFFFFF
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam roundcorner 6
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 11
+skinparam classFontStyle bold
+skinparam packageStyle rectangle
+skinparam linetype ortho
+skinparam nodesep 26
+skinparam ranksep 30
+
+title PatikaCV — UML Class Diagram: Domain Model & Repositories
+
+package "domain" #FDF4F7 {
+    abstract class BaseEntity {
+        - id : Long
+        - createdAt : LocalDateTime
+        # onCreate() : void
+    }
+
+    class Admin {
+        - username : String
+        - fullName : String
+        - email : String
+        - companyName : String
+        - title : String
+        - passwordHash : String
+        - enabled : boolean
+        - users : List<CvUser>
+    }
+
+    class CvUser {
+        - username : String
+        - firstName : String
+        - lastName : String
+        - email : String
+        - phone : String
+        - city : City
+        - field : JobField
+        - headline : String
+        - experienceYears : int
+        - educationLevel : EducationLevel
+        - schoolName : String
+        - departmentName : String
+        - graduationYear : Integer
+        - militaryStatus : MilitaryStatus
+        - skills : String
+        - languages : String
+        - certificates : String
+        - workExperience : String
+        - summary : String
+        - passwordHash : String
+        - accountStatus : AccountStatus
+        - failedLoginAttempts : int
+        - lastLoginAt : LocalDateTime
+        - lastLoginIp : String
+        - kvkkConsent : boolean
+        - consentAt : LocalDateTime
+        - retentionPeriod : CvRetentionPeriod
+        - cvRetentionUntil : LocalDate
+        - cvUpdatedAt : LocalDateTime
+        - admin : Admin
+        - version : Long
+        + getFullName() : String
+        + isBlocked() : boolean
+    }
+
+    class AuditEvent {
+        - type : AuditEventType
+        - actorUsername : String
+        - cvUser : CvUser
+        - message : String
+        - ipAddress : String
+    }
+
+    enum Role {
+        ADMIN
+        USER
+    }
+
+    enum AccountStatus {
+        ACTIVE
+        BLOCKED
+    }
+
+    enum JobField {
+        SOFTWARE
+        DATA
+        PRODUCT
+        DESIGN
+        SALES
+        MARKETING
+        FINANCE
+        HUMAN_RESOURCES
+        OPERATIONS
+        SUPPORT
+    }
+
+    enum City {
+        ISTANBUL
+        ANKARA
+        IZMIR
+        BURSA
+        ANTALYA
+        KOCAELI
+        ADANA
+        KONYA
+        GAZIANTEP
+        TRABZON
+        ESKISEHIR
+        MERSIN
+    }
+
+    enum EducationLevel {
+        PRIMARY
+        HIGH_SCHOOL
+        ASSOCIATE
+        BACHELOR
+        MASTER
+        DOCTORATE
+    }
+
+    enum MilitaryStatus {
+        DONE
+        NOT_DONE
+        DEFERRED
+        EXEMPT
+    }
+
+    enum CvRetentionPeriod {
+        SIX_MONTHS
+        ONE_YEAR
+        TWO_YEARS
+        THREE_YEARS
+        + calculateUntil(from) : LocalDate
+    }
+
+    enum RetentionStatus {
+        ACTIVE
+        EXPIRING_SOON
+        EXPIRED
+        + {static} from(until, today) : RetentionStatus
+    }
+
+    enum CvScoreType {
+        STRENGTH
+        COMPLETENESS
+    }
+
+    enum AuditEventType {
+        REGISTER
+        LOGIN_SUCCESS
+        LOGIN_FAILED
+        LOGIN_BLOCKED
+        ADMIN_LOGIN
+        CV_UPDATED
+        RETENTION_RENEWED
+        CV_DOWNLOADED
+        USER_UNLOCKED
+        EXPORT
+    }
+
+    BaseEntity <|-- Admin
+    BaseEntity <|-- CvUser
+    BaseEntity <|-- AuditEvent
+
+    Admin "1" -- "0..*" CvUser : owns\n(admin_id)
+    CvUser "0..1" -- "0..*" AuditEvent : user events
+
+    CvUser --> City
+    CvUser --> JobField
+    CvUser --> EducationLevel
+    CvUser --> MilitaryStatus
+    CvUser --> AccountStatus
+    CvUser --> CvRetentionPeriod
+    AuditEvent --> AuditEventType
+    Admin ..> Role
+    CvUser ..> RetentionStatus : derived
+}
+
+package "repository" #F6FAF9 {
+    interface AdminRepository {
+        + findByUsernameIgnoreCase(username) : Optional<Admin>
+        + findFirstByOrderByIdAsc() : Optional<Admin>
+    }
+
+    interface CvUserRepository {
+        + findByIdForUpdate(id) : Optional<CvUser>
+        + findAllByAdminIdOrderById(adminId) : List<CvUser>
+        + findAll(spec, pageable) : Page<CvUser>
+    }
+
+    interface AuditEventRepository {
+        + findAllNewest(pageable) : Page<AuditEvent>
+        + findUserLoginsInRange(type, from, to, pageable) : Page<AuditEvent>
+        + findByCvUserId(cvUserId, pageable) : List<AuditEvent>
+    }
+
+    class CvUserSpecifications {
+        + {static} belongsToAdmin(adminId) : Specification<CvUser>
+        + {static} matches(text) : Specification<CvUser>
+        + {static} hasMilitaryStatus(status) : Specification<CvUser>
+        + {static} minExperience(years) : Specification<CvUser>
+        + {static} hasRetentionStatus(status) : Specification<CvUser>
+    }
+}
+
+CvUserRepository ..> CvUser
+AuditEventRepository ..> AuditEvent
+AdminRepository ..> Admin
+CvUserRepository ..> CvUserSpecifications
+CvUserRepository ..> Admin : INNER JOIN\n(admin_id)
+@enduml

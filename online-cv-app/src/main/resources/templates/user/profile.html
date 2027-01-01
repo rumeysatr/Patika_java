@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head(${pageTitle})}"></head>
+<body class="app-body">
+<div class="app-shell">
+    <aside th:replace="~{fragments/sidebar :: sidebar('user', 'profile')}"></aside>
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <div class="app-main">
+        <header th:replace="~{fragments/topbar :: topbar(${currentUserDisplayName}, 'Kullanıcı', 'user')}"></header>
+
+        <main class="app-content">
+            <div th:replace="~{fragments/flash :: flash}"></div>
+
+            <section class="panel profile-hero">
+                <div class="profile-identity">
+                    <span class="profile-avatar" th:text="${#strings.substring(profile.fullName, 0, 1)}">A</span>
+                    <div>
+                        <h3 th:text="${profile.fullName}">Ayşe Yılmaz</h3>
+                        <p>
+                            <span th:text="|@${profile.username}|">@ayse</span>
+                            <span class="dot-sep">·</span>
+                            <span th:text="${profile.email}">ayse.yilmaz@example.com</span>
+                        </p>
+                        <div class="badge-row">
+                            <span class="badge-soft badge-info" th:text="${profile.fieldLabel}">Yazılım</span>
+                            <span class="badge-soft badge-muted" th:text="${profile.cityLabel}">İstanbul</span>
+                            <span class="badge-soft badge-muted" th:text="${profile.retentionLabel}">Geçerli</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="profile-balance">
+                    <span>CV Gücü</span>
+                    <strong th:text="|%${profile.strengthScore}|">%100</strong>
+                    <a th:href="@{/user/cv}" class="btn btn-sm btn-soft">
+                        <i class="bi bi-file-earmark-text"></i> CV Önizleme
+                    </a>
+                </div>
+            </section>
+
+            <div class="row g-4">
+                <div class="col-lg-8">
+                    <section class="panel">
+                        <div class="panel-header">
+                            <div>
+                                <span class="eyebrow">CV Bilgileri</span>
+                                <h3>CV'nizi güncelleyin</h3>
+                                <p>Bu bilgiler insan kaynaklarının CV havuzunda görünür.</p>
+                            </div>
+                        </div>
+
+                        <div th:if="${formError}" class="alert alert-danger app-alert" role="alert">
+                            <i class="bi bi-exclamation-octagon-fill"></i>
+                            <span th:text="${formError}">CV güncellenemedi.</span>
+                        </div>
+
+                        <form th:action="@{/user/profile}" th:object="${form}" method="post" data-submit-once>
+                            <div class="form-section-title">Kişisel bilgiler</div>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label" for="firstName">Ad</label>
+                                    <div class="input-icon">
+                                        <i class="bi bi-person"></i>
+                                        <input type="text" class="form-control" id="firstName" th:field="*{firstName}"
+                                               th:errorclass="is-invalid" required>
+                                    </div>
+                                    <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('firstName')}" th:errors="*{firstName}">Hata</div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label" for="lastName">Soyad</label>
+                                    <div class="input-icon">
+                                        <i class="bi bi-person"></i>
+                                        <input type="text" class="form-control" id="lastName" th:field="*{lastName}"
+                                               th:errorclass="is-invalid" required>
+                                    </div>
+                                    <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('lastName')}" th:errors="*{lastName}">Hata</div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label" for="email">E-posta</label>
+                                    <div class="input-icon">
+                                        <i class="bi bi-envelope"></i>
+                                        <input type="email" class="form-control" id="email" th:field="*{email}"
+                                               th:errorclass="is-invalid" required>
+                                    </div>
+                                    <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('email')}" th:errors="*{email}">Hata</div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label" for="phone">Telefon</label>
+                                    <div class="input-icon">
+                                        <i class="bi bi-telephone"></i>
+                                        <input type="text" class="form-control" id="phone" th:field="*{phone}"
+                                               th:errorclass="is-invalid" required>
+                                    </div>
+                                    <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('phone')}" th:errors="*{phone}">Hata</div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label" for="city">Şehir</label>
+                                    <div class="input-icon">
+                                        <i class="bi bi-geo-alt"></i>
+                                        <select class="form-select" id="city" th:field="*{city}" th:errorclass="is-invalid" required>
+                                            <option th:each="c : ${cities}" th:value="${c.name()}" th:text="${c.label}">İstanbul</option>
+                                        </select>
+                                    </div>
+                                    <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('city')}" th:errors="*{city}">Hata</div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label" for="field">Alan</label>
+                                    <div class="input-icon">
+                                        <i class="bi bi-diagram-3"></i>
+                                        <select class="form-select" id="field" th:field="*{field}" th:errorclass="is-invalid" required>
+                                            <option th:each="f : ${fields}" th:value="${f.name()}" th:text="${f.label}">Yazılım</option>
+                                        </select>
+                                    </div>
+                                    <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('field')}" th:errors="*{field}">Hata</div>
+                                </div>
+                            </div>
+
+                            <div class="form-section-title">Kariyer ve eğitim</div>
+                            <div class="row g-3">
+                                <div class="col-md-8">
+                                    <label class="form-label" for="headline">Kariyer başlığı</label>
+                                    <div class="input-icon">
+                                        <i class="bi bi-briefcase"></i>
+                                        <input type="text" class="form-control" id="headline" th:field="*{headline}"
+                                               th:errorclass="is-invalid" maxlength="120">
+                                    </div>
+                                    <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('headline')}" th:errors="*{headline}">Hata</div>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label" for="experienceYears">Deneyim (yıl)</label>
+                                    <div class="input-icon">
+                                        <i class="bi bi-hourglass-split"></i>
+                                        <input type="number" class="form-control" id="experienceYears" th:field="*{experienceYears}"
+                                               th:errorclass="is-invalid" min="0" max="60" required>
+                                    </div>
+                                    <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('experienceYears')}" th:errors="*{experienceYears}">Hata</div>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label" for="educationLevel">Eğitim seviyesi</label>
+                                    <div class="input-icon">
+                                        <i class="bi bi-mortarboard"></i>
+                                        <select class="form-select" id="educationLevel" th:field="*{educationLevel}"
+                                                th:errorclass="is-invalid" required>
+                                            <option th:each="e : ${educationLevels}" th:value="${e.name()}" th:text="${e.label}">Lisans</option>
+                                        </select>
+                                    </div>
+                                    <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('educationLevel')}" th:errors="*{educationLevel}">Hata</div>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label" for="militaryStatus">Askerlik durumu</label>
+                                    <div class="input-icon">
+                                        <i class="bi bi-shield"></i>
+                                        <select class="form-select" id="militaryStatus" th:field="*{militaryStatus}"
+                                                th:errorclass="is-invalid" required>
+                                            <option th:each="m : ${militaryStatuses}" th:value="${m.name()}" th:text="${m.label}">Yapıldı</option>
+                                        </select>
+                                    </div>
+                                    <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('militaryStatus')}" th:errors="*{militaryStatus}">Hata</div>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label" for="schoolName">Okul</label>
+                                    <div class="input-icon">
+                                        <i class="bi bi-building"></i>
+                                        <input type="text" class="form-control" id="schoolName" th:field="*{schoolName}"
+                                               th:errorclass="is-invalid" maxlength="150">
+                                    </div>
+                                    <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('schoolName')}" th:errors="*{schoolName}">Hata</div>
+                                </div>
+                                <div class="col-md-5">
+                                    <label class="form-label" for="departmentName">Bölüm</label>
+                                    <div class="input-icon">
+                                        <i class="bi bi-book"></i>
+                                        <input type="text" class="form-control" id="departmentName" th:field="*{departmentName}"
+                                               th:errorclass="is-invalid" maxlength="120">
+                                    </div>
+                                    <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('departmentName')}" th:errors="*{departmentName}">Hata</div>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label" for="graduationYear">Mezuniyet yılı</label>
+                                    <div class="input-icon">
+                                        <i class="bi bi-calendar3"></i>
+                                        <input type="number" class="form-control" id="graduationYear" th:field="*{graduationYear}"
+                                               th:errorclass="is-invalid" min="1940" max="2100">
+                                    </div>
+                                    <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('graduationYear')}" th:errors="*{graduationYear}">Hata</div>
+                                </div>
+                            </div>
+
+                            <div class="form-section-title">Deneyim ve yetenekler</div>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label" for="skills">Yetenekler</label>
+                                    <div class="input-icon">
+                                        <i class="bi bi-lightning-charge"></i>
+                                        <input type="text" class="form-control" id="skills" th:field="*{skills}"
+                                               th:errorclass="is-invalid" maxlength="600">
+                                    </div>
+                                    <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('skills')}" th:errors="*{skills}">Hata</div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label" for="languages">Yabancı diller</label>
+                                    <div class="input-icon">
+                                        <i class="bi bi-translate"></i>
+                                        <input type="text" class="form-control" id="languages" th:field="*{languages}"
+                                               th:errorclass="is-invalid" maxlength="300">
+                                    </div>
+                                    <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('languages')}" th:errors="*{languages}">Hata</div>
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label" for="certificates">Sertifikalar</label>
+                                    <div class="input-icon">
+                                        <i class="bi bi-patch-check"></i>
+                                        <input type="text" class="form-control" id="certificates" th:field="*{certificates}"
+                                               th:errorclass="is-invalid" maxlength="400">
+                                    </div>
+                                    <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('certificates')}" th:errors="*{certificates}">Hata</div>
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label" for="workExperience">İş deneyimi</label>
+                                    <textarea class="form-control" id="workExperience" th:field="*{workExperience}"
+                                              th:errorclass="is-invalid" rows="4" maxlength="4000"></textarea>
+                                    <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('workExperience')}" th:errors="*{workExperience}">Hata</div>
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label" for="summary">CV özeti</label>
+                                    <textarea class="form-control" id="summary" th:field="*{summary}"
+                                              th:errorclass="is-invalid" rows="3" maxlength="1500"></textarea>
+                                    <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('summary')}" th:errors="*{summary}">Hata</div>
+                                </div>
+                            </div>
+
+                            <div class="form-section-title">KVKK saklama süresi</div>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label" for="retentionPeriod">Saklama süresi</label>
+                                    <div class="input-icon">
+                                        <i class="bi bi-shield-lock"></i>
+                                        <select class="form-select" id="retentionPeriod" th:field="*{retentionPeriod}"
+                                                th:errorclass="is-invalid" required>
+                                            <option th:each="r : ${retentionPeriods}" th:value="${r.name()}" th:text="${r.label}">1 yıl</option>
+                                        </select>
+                                    </div>
+                                    <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('retentionPeriod')}" th:errors="*{retentionPeriod}">Hata</div>
+                                    <div class="form-text">Süreyi değiştirirseniz son tarih bugünden itibaren yeniden hesaplanır.</div>
+                                </div>
+                            </div>
+
+                            <div class="form-actions">
+                                <button type="submit" class="btn btn-brand">
+                                    <i class="bi bi-check2-circle"></i> CV'yi Kaydet
+                                </button>
+                                <a th:href="@{/user/dashboard}" class="btn btn-soft">Panele Dön</a>
+                            </div>
+                        </form>
+                    </section>
+                </div>
+
+                <div class="col-lg-4">
+                    <section class="panel">
+                        <div class="panel-header">
+                            <div>
+                                <h3>CV Puanları</h3>
+                                <p>Güncel değerlendirme</p>
+                            </div>
+                        </div>
+                        <div class="score-block mb-2">
+                            <div class="score-block-head">
+                                <span>CV Gücü</span>
+                                <strong th:text="|%${profile.strengthScore}|">%100</strong>
+                            </div>
+                            <div class="score-track">
+                                <div class="score-fill score-fill-plum" th:style="|width: ${profile.strengthScore}%|"></div>
+                            </div>
+                        </div>
+                        <div class="score-block">
+                            <div class="score-block-head">
+                                <span>Profil Tamamlama</span>
+                                <strong th:text="|%${profile.completenessScore}|">%100</strong>
+                            </div>
+                            <div class="score-track">
+                                <div class="score-fill score-fill-gold" th:style="|width: ${profile.completenessScore}%|"></div>
+                            </div>
+                        </div>
+                        <div class="info-callout mt-3" th:if="${!#lists.isEmpty(profile.missingCvItems)}">
+                            <i class="bi bi-lightbulb"></i>
+                            <span th:text="|Eksik: ${#strings.listJoin(profile.missingCvItems, ', ')}|">Eksik: CV özeti</span>
+                        </div>
+                    </section>
+
+                    <section class="panel mt-4">
+                        <div class="panel-header">
+                            <div>
+                                <h3>KVKK &amp; Güvenlik</h3>
+                                <p>Hesap ve saklama bilgileri</p>
+                            </div>
+                        </div>
+                        <dl class="info-list">
+                            <div>
+                                <dt>KVKK onayı</dt>
+                                <dd th:text="${profile.consentAt != null ? #temporals.format(profile.consentAt, 'dd MMM yyyy, HH:mm') : '—'}">01 Oca 2027</dd>
+                            </div>
+                            <div>
+                                <dt>Saklama bitişi</dt>
+                                <dd th:text="${#temporals.format(profile.cvRetentionUntil, 'dd MMMM yyyy')}">01 Kas 2027</dd>
+                            </div>
+                            <div>
+                                <dt>Kalan gün</dt>
+                                <dd th:text="${profile.retentionDaysLeft >= 0 ? profile.retentionDaysLeft : 0}">300</dd>
+                            </div>
+                            <div>
+                                <dt>Şifre</dt>
+                                <dd class="password-masked">
+                                    <span th:text="${profile.maskedPassword}">••••••••</span>
+                                    <small>BCrypt ile hashlenmiştir</small>
+                                </dd>
+                            </div>
+                            <div>
+                                <dt>Son giriş</dt>
+                                <dd th:text="${profile.lastLoginAt != null ? #temporals.format(profile.lastLoginAt, 'dd MMM yyyy, HH:mm') : 'İlk giriş'}">—</dd>
+                            </div>
+                            <div>
+                                <dt>Başarısız giriş</dt>
+                                <dd th:text="|${profile.failedLoginAttempts} / 3|">0 / 3</dd>
+                            </div>
+                        </dl>
+                        <a th:href="@{/user/cv/download}" class="btn btn-soft w-100 mt-3">
+                            <i class="bi bi-download"></i> CV'yi Metin Olarak İndir
+                        </a>
+                    </section>
+                </div>
+            </div>
+        </main>
+
+        <footer class="app-footer">
+            <span>PatikaCV · Spring Boot online CV projesi</span>
+            <span>© 2027</span>
+        </footer>
+    </div>
+</div>
+<div th:replace="~{fragments/scripts :: scripts}"></div>
+</body>
+</html>

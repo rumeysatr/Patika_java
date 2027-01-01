@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head(${pageTitle})}"></head>
+<body class="app-body">
+<div class="app-shell">
+    <aside th:replace="~{fragments/sidebar :: sidebar('user', 'dashboard')}"></aside>
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <div class="app-main">
+        <header th:replace="~{fragments/topbar :: topbar(${currentUserDisplayName}, 'Kullanıcı', 'user')}"></header>
+
+        <main class="app-content">
+            <div th:replace="~{fragments/flash :: flash}"></div>
+
+            <section class="hero-panel">
+                <div class="hero-panel-info">
+                    <span class="eyebrow eyebrow-light">Kullanıcı Portalı</span>
+                    <h2>Merhaba, <span th:text="${dashboard.fullName}">Ayşe Yılmaz</span></h2>
+                    <p class="hero-meta">
+                        <span th:text="${dashboard.headline != null ? dashboard.headline : 'Kariyer başlığı eklenmedi'}">Kıdemli Java Backend Developer</span>
+                        <span class="dot-sep">·</span>
+                        <span th:text="${dashboard.fieldLabel}">Yazılım</span>
+                        <span class="dot-sep">·</span>
+                        <span th:text="${dashboard.cityLabel}">İstanbul</span>
+                    </p>
+                    <div class="hero-chips">
+                        <span class="hero-chip"><i class="bi bi-bar-chart"></i><span th:text="|${dashboard.experienceYears} yıl deneyim|">5 yıl deneyim</span></span>
+                        <span class="hero-chip"><i class="bi bi-mortarboard"></i><span th:text="${dashboard.educationLabel}">Lisans</span></span>
+                        <span class="hero-chip"><i class="bi bi-shield"></i><span th:text="|Askerlik: ${dashboard.militaryLabel}|">Askerlik: Yapıldı</span></span>
+                    </div>
+                    <div class="hero-actions">
+                        <a th:href="@{/user/cv}" class="btn btn-gold">
+                            <i class="bi bi-file-earmark-text"></i> CV'yi Görüntüle
+                        </a>
+                        <a th:href="@{/user/profile}" class="btn btn-ghost-light">
+                            <i class="bi bi-person-gear"></i> CV Bilgilerimi Güncelle
+                        </a>
+                    </div>
+                </div>
+                <div class="hero-score-card">
+                    <span class="hero-score-label">CV Gücü</span>
+                    <strong th:text="|%${dashboard.strengthScore}|">%100</strong>
+                    <div class="hero-progress">
+                        <div class="hero-progress-fill" th:style="|width: ${dashboard.strengthScore}%|"></div>
+                    </div>
+                    <small th:text="|Profil tamamlama: %${dashboard.completenessScore}|">Profil tamamlama: %100</small>
+                </div>
+            </section>
+
+            <section class="panel retention-strip mt-3"
+                     th:classappend="${dashboard.retentionStatus.name() == 'EXPIRED' ? ' retention-expired' : (dashboard.retentionStatus.name() == 'EXPIRING_SOON' ? ' retention-soon' : '')}">
+                <div class="retention-info">
+                    <span class="retention-icon"><i class="bi bi-shield-lock"></i></span>
+                    <div>
+                        <div class="retention-head">
+                            <strong>KVKK CV saklama süresi</strong>
+                            <span class="badge-soft"
+                                  th:classappend="${dashboard.retentionStatus.name() == 'EXPIRED' ? ' badge-danger' : (dashboard.retentionStatus.name() == 'EXPIRING_SOON' ? ' badge-warning' : ' badge-success')}"
+                                  th:text="${dashboard.retentionLabel}">Geçerli</span>
+                        </div>
+                        <p>
+                            <span th:text="|${dashboard.retentionPeriodLabel} · ${#temporals.format(dashboard.cvRetentionUntil, 'dd MMMM yyyy')} tarihine kadar|">1 yıl · 01 Kas 2027 tarihine kadar</span>
+                            <span th:if="${dashboard.retentionDaysLeft >= 0}" th:text="|· ${dashboard.retentionDaysLeft} gün kaldı|">· 300 gün kaldı</span>
+                            <span th:if="${dashboard.retentionDaysLeft < 0}" class="text-danger fw-semibold"
+                                  th:text="|· ${-dashboard.retentionDaysLeft} gün önce doldu|">· 12 gün önce doldu</span>
+                        </p>
+                    </div>
+                </div>
+                <form th:action="@{/user/retention}" method="post" class="retention-form" data-submit-once>
+                    <label class="visually-hidden" for="retentionPeriod">Yeni saklama süresi</label>
+                    <select id="retentionPeriod" name="retentionPeriod" class="form-select form-select-sm" required>
+                        <option value="">Yeni süre seçin</option>
+                        <option th:each="r : ${retentionPeriods}" th:value="${r.name()}" th:text="${r.label}">1 yıl</option>
+                    </select>
+                    <button type="submit" class="btn btn-sm btn-brand">
+                        <i class="bi bi-arrow-repeat"></i> Süreyi Yenile
+                    </button>
+                </form>
+            </section>
+
+            <div class="row g-3 mt-1">
+                <div class="col-md-4">
+                    <div class="stat-card">
+                        <span class="stat-icon stat-icon-plum"><i class="bi bi-stars"></i></span>
+                        <div class="stat-body">
+                            <span class="stat-label">CV Gücü</span>
+                            <strong class="stat-value" th:text="|%${dashboard.strengthScore}|">%100</strong>
+                            <small class="stat-note">İçerik kalitesi puanı</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="stat-card">
+                        <span class="stat-icon stat-icon-gold"><i class="bi bi-list-check"></i></span>
+                        <div class="stat-body">
+                            <span class="stat-label">Profil Tamamlama</span>
+                            <strong class="stat-value" th:text="|%${dashboard.completenessScore}|">%100</strong>
+                            <small class="stat-note">Dolu CV bölümleri</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="stat-card">
+                        <span class="stat-icon stat-icon-green"><i class="bi bi-check2-circle"></i></span>
+                        <div class="stat-body">
+                            <span class="stat-label">Eksik Bölüm</span>
+                            <strong class="stat-value" th:text="${#lists.size(dashboard.missingCvItems)}">0</strong>
+                            <small class="stat-note">Geliştirilecek alan</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-4 mt-1">
+                <div class="col-xl-7">
+                    <section class="panel h-100">
+                        <div class="panel-header">
+                            <div>
+                                <h3>CV Özeti</h3>
+                                <p>İnsan kaynaklarının gördüğü temel bilgiler</p>
+                            </div>
+                            <a th:href="@{/user/profile}" class="btn btn-sm btn-soft">
+                                Düzenle <i class="bi bi-pencil"></i>
+                            </a>
+                        </div>
+                        <dl class="info-list">
+                            <div>
+                                <dt>Kariyer başlığı</dt>
+                                <dd th:text="${dashboard.headline != null ? dashboard.headline : '—'}">Kıdemli Java Backend Developer</dd>
+                            </div>
+                            <div>
+                                <dt>Alan</dt>
+                                <dd th:text="${dashboard.fieldLabel}">Yazılım</dd>
+                            </div>
+                            <div>
+                                <dt>Şehir</dt>
+                                <dd th:text="${dashboard.cityLabel}">İstanbul</dd>
+                            </div>
+                            <div>
+                                <dt>Deneyim / Eğitim</dt>
+                                <dd th:text="|${dashboard.experienceYears} yıl · ${dashboard.educationLabel}|">5 yıl · Lisans</dd>
+                            </div>
+                            <div>
+                                <dt>Askerlik</dt>
+                                <dd th:text="${dashboard.militaryLabel}">Yapıldı</dd>
+                            </div>
+                            <div>
+                                <dt>KVKK onayı</dt>
+                                <dd th:text="${dashboard.consentAt != null ? #temporals.format(dashboard.consentAt, 'dd MMM yyyy, HH:mm') : '—'}">01 Oca 2027</dd>
+                            </div>
+                            <div>
+                                <dt>Son CV güncelleme</dt>
+                                <dd th:text="${dashboard.cvUpdatedAt != null ? #temporals.format(dashboard.cvUpdatedAt, 'dd MMM yyyy, HH:mm') : '—'}">—</dd>
+                            </div>
+                        </dl>
+                        <div class="skill-chips mt-3" th:if="${dashboard.skills != null and !dashboard.skills.isEmpty()}">
+                            <span class="skill-chip" th:each="skill : ${#strings.arraySplit(dashboard.skills, ',')}"
+                                  th:text="${#strings.trim(skill)}">Java</span>
+                        </div>
+                    </section>
+                </div>
+
+                <div class="col-xl-5">
+                    <section class="panel h-100">
+                        <div class="panel-header">
+                            <div>
+                                <h3>CV'yi Güçlendir</h3>
+                                <p th:if="${!#lists.isEmpty(dashboard.missingCvItems)}">Eksik kalan bölümler</p>
+                                <p th:if="${#lists.isEmpty(dashboard.missingCvItems)}">Harika, tüm bölümler dolu</p>
+                            </div>
+                        </div>
+                        <div th:if="${#lists.isEmpty(dashboard.missingCvItems)}" class="empty-state">
+                            <i class="bi bi-check2-all"></i>
+                            <strong>CV'niz eksiksiz görünüyor</strong>
+                            <span>CV'nizi indirip paylaşabilirsiniz.</span>
+                        </div>
+                        <ul class="missing-list" th:if="${!#lists.isEmpty(dashboard.missingCvItems)}">
+                            <li th:each="item : ${dashboard.missingCvItems}">
+                                <i class="bi bi-exclamation-circle"></i>
+                                <span th:text="${item}">CV özeti</span>
+                            </li>
+                        </ul>
+                        <div class="d-flex gap-2 flex-wrap mt-3">
+                            <a th:href="@{/user/profile}" class="btn btn-soft">
+                                <i class="bi bi-pencil"></i> Bilgileri Güncelle
+                            </a>
+                            <a th:href="@{/user/cv}" class="btn btn-soft">
+                                <i class="bi bi-file-earmark-text"></i> CV Önizleme
+                            </a>
+                        </div>
+                    </section>
+                </div>
+            </div>
+
+            <div class="row g-4 mt-1">
+                <div class="col-12">
+                    <section class="panel">
+                        <div class="panel-header">
+                            <div>
+                                <h3>Son Hareketler</h3>
+                                <p>CV'nizde yapılan son işlemler</p>
+                            </div>
+                        </div>
+                        <ul class="timeline-list" th:if="${!#lists.isEmpty(dashboard.recentActivity)}">
+                            <li th:each="activity : ${dashboard.recentActivity}">
+                                <span class="timeline-dot"></span>
+                                <div>
+                                    <strong th:text="${activity.message}">CV güncellendi</strong>
+                                    <small th:text="${#temporals.format(activity.createdAt, 'dd MMM yyyy, HH:mm')}">01 Oca 2027, 18:00</small>
+                                </div>
+                            </li>
+                        </ul>
+                        <div th:if="${#lists.isEmpty(dashboard.recentActivity)}" class="empty-state compact">
+                            <i class="bi bi-activity"></i>
+                            <span>Henüz hareket kaydı yok.</span>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </main>
+
+        <footer class="app-footer">
+            <span>PatikaCV · Spring Boot online CV projesi</span>
+            <span>© 2027</span>
+        </footer>
+    </div>
+</div>
+<div th:replace="~{fragments/scripts :: scripts}"></div>
+</body>
+</html>

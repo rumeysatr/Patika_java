@@ -1,0 +1,50 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 11
+skinparam sequenceParticipantPadding 18
+autonumber
+
+title PatikaCV — Sequence Diagram: Registration with KVKK Retention
+
+actor "Visitor" as Visitor
+participant "AuthController" as Controller
+participant "AuthService" as Service
+database "AdminRepository" as AR
+database "CvUserRepository" as UR
+participant "PasswordEncoder" as BCrypt
+participant "AuditService" as Audit
+participant "EventPublisher" as Events
+participant "FilePersistence\nListener" as Listener
+database "data/cv-users.csv" as CSV
+
+Visitor -> Controller : POST /register\n(CV fields, retentionPeriod, kvkkConsent, password)
+Controller -> Controller : Bean Validation\n+ password == confirmPassword
+Controller -> Service : register(command, ip)
+activate Service
+Service -> Service : check kvkkConsent == true
+Service -> UR : existsByUsernameIgnoreCase / existsByEmailIgnoreCase
+UR --> Service : false / false
+Service -> AR : findFirstByOrderByIdAsc()
+AR --> Service : HR admin
+Service -> Service : cvRetentionUntil =\nretentionPeriod.calculateUntil(today)
+Service -> BCrypt : encode(rawPassword)
+BCrypt --> Service : BCrypt hash
+Service -> UR : save(CvUser ACTIVE, kvkkConsent=true, consentAt=now)
+UR --> Service : user with id
+Service -> Audit : recordRegistration(user, ip)
+Audit -> Audit : audit_events + logs/audit.log
+Service -> Events : publish(CvUserRegisteredEvent)
+Service --> Controller : user
+deactivate Service
+Events --> Listener : AFTER_COMMIT
+Listener -> CSV : append user row (no password)
+Controller --> Visitor : redirect /login + success flash
+
+note over Service, CSV
+  KVKK retention date is stored explicitly; HR can filter
+  candidates by ACTIVE / EXPIRING_SOON / EXPIRED later.
+end note
+@enduml

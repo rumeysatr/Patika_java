@@ -1,0 +1,70 @@
+@startuml
+!pragma layout smetana
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 11
+skinparam componentStyle rectangle
+skinparam linetype ortho
+
+title PatikaCV — Layered Architecture (Spring Boot)
+
+package "Presentation" #FDF4F7 {
+    [Thymeleaf UI\nBootstrap 5 · jQuery · custom CSS] as UI
+    [Spring MVC Controllers\nAuthController · UserController · AdminController] as MVC
+    [Admin REST API\nspringdoc-openapi / Swagger UI] as API
+}
+
+package "Security" #F5F0FF {
+    [Spring Security 6\nForm login · BCrypt · RBAC · CSRF] as SEC
+    [AccountUserDetailsService\nSuccess handler · Failure handler] as SECH
+}
+
+package "Service Layer" #FFF8EC {
+    [AuthService] as AUTH
+    [CvUserService\n(profile + KVKK + HR pool)] as USER
+    [CvScoreService\n+ 2 scoring strategies] as SCORE
+    [CvDocumentService\n+ text Builder] as DOC
+    [DashboardService] as DASH
+    [AuditService] as AUDIT
+    [FilePersistenceListener\nAFTER_COMMIT observer] as LISTEN
+}
+
+package "Persistence Layer" #F6FAF9 {
+    [Spring Data JPA Repositories\n+ Specifications] as REPO
+    [CSV exporter\nTemplate Method] as EXPORT
+    [CsvFileStorageService\njava.nio.file I/O] as FILE
+}
+
+database "H2 file database\n./data/cvdb.mv.db\n(optional PostgreSQL profile)" as DB
+folder "CSV files\ndata/cv-users.csv" as CSV
+folder "Log files\nlogs/onlinecv.log\nlogs/audit.log" as LOGF
+
+UI --> MVC : HTTP form requests
+API --> SEC
+MVC --> SEC
+SEC --> SECH
+SECH --> AUTH
+MVC --> USER
+MVC --> DOC
+MVC --> DASH
+API --> USER
+API --> DASH
+API --> AUDIT
+USER --> SCORE
+USER --> AUDIT
+DASH --> USER
+DASH --> SCORE
+DASH --> AUDIT
+DOC --> USER : entity data
+AUTH --> AUDIT
+AUTH ..> LISTEN : CvUserRegisteredEvent\n(after commit)
+USER --> REPO
+AUDIT --> REPO : audit_events
+EXPORT --> REPO : export rows
+LISTEN --> FILE
+FILE --> CSV
+REPO --> DB
+AUDIT ..> LOGF : SLF4J "AUDIT" logger
+@enduml

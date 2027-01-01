@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head(${pageTitle})}"></head>
+<body class="app-body">
+<div class="app-shell">
+    <aside th:replace="~{fragments/sidebar :: sidebar('user', 'cv')}"></aside>
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <div class="app-main">
+        <header th:replace="~{fragments/topbar :: topbar(${currentUserDisplayName}, 'Kullanıcı', 'user')}"></header>
+
+        <main class="app-content">
+            <div th:replace="~{fragments/flash :: flash}"></div>
+
+            <div class="cv-actions no-print">
+                <a th:href="@{/user/dashboard}" class="back-link mb-0">
+                    <i class="bi bi-arrow-left"></i> Panele dön
+                </a>
+                <div class="d-flex gap-2 flex-wrap">
+                    <a th:href="@{/user/profile}" class="btn btn-soft">
+                        <i class="bi bi-pencil"></i> Düzenle
+                    </a>
+                    <button type="button" class="btn btn-soft" onclick="window.print()">
+                        <i class="bi bi-printer"></i> Yazdır
+                    </button>
+                    <a th:href="@{/user/cv/download}" class="btn btn-brand">
+                        <i class="bi bi-download"></i> CV'yi İndir
+                    </a>
+                </div>
+            </div>
+
+            <div class="row g-4">
+                <div class="col-xl-8">
+                    <article class="cv-paper">
+                        <header class="cv-header">
+                            <div>
+                                <h1 th:text="${cv.fullName}">Ayşe Yılmaz</h1>
+                                <p class="cv-headline" th:text="${cv.headline != null ? cv.headline : cv.fieldLabel}">Kıdemli Java Backend Developer</p>
+                            </div>
+                            <div class="cv-contact">
+                                <span><i class="bi bi-geo-alt"></i> <span th:text="${cv.cityLabel}">İstanbul</span></span>
+                                <span><i class="bi bi-telephone"></i> <span th:text="${cv.phone}">0532 111 22 33</span></span>
+                                <span><i class="bi bi-envelope"></i> <span th:text="${cv.email}">ayse.yilmaz@example.com</span></span>
+                            </div>
+                        </header>
+
+                        <section class="cv-section" th:if="${cv.summary != null and !cv.summary.isEmpty()}">
+                            <h2>Özet</h2>
+                            <p class="pre-line" th:text="${cv.summary}">Özet</p>
+                        </section>
+
+                        <section class="cv-section">
+                            <h2>İş Deneyimi</h2>
+                            <p class="pre-line" th:if="${cv.workExperience != null and !cv.workExperience.isEmpty()}"
+                               th:text="${cv.workExperience}">İş deneyimi</p>
+                            <p th:if="${cv.workExperience == null or cv.workExperience.isEmpty()}">
+                                <span th:text="|${cv.experienceYears} yıl deneyim|">5 yıl deneyim</span>
+                            </p>
+                        </section>
+
+                        <section class="cv-section">
+                            <h2>Eğitim</h2>
+                            <div class="cv-edu-row">
+                                <div>
+                                    <strong th:text="${cv.schoolName != null ? cv.schoolName : 'Okul bilgisi eklenmedi'}">Kocaeli Üniversitesi</strong>
+                                    <span th:if="${cv.departmentName != null}" th:text="${cv.departmentName}">Bilgisayar Mühendisliği</span>
+                                </div>
+                                <div class="cv-edu-meta">
+                                    <span th:text="${cv.educationLabel}">Lisans</span>
+                                    <span th:if="${cv.graduationYear != null}" th:text="${cv.graduationYear}">2021</span>
+                                </div>
+                            </div>
+                        </section>
+
+                        <section class="cv-section" th:if="${cv.skills != null and !cv.skills.isEmpty()}">
+                            <h2>Yetenekler</h2>
+                            <div class="skill-chips">
+                                <span class="skill-chip" th:each="skill : ${#strings.arraySplit(cv.skills, ',')}"
+                                      th:text="${#strings.trim(skill)}">Java</span>
+                            </div>
+                        </section>
+
+                        <div class="row g-4">
+                            <div class="col-md-6" th:if="${cv.languages != null and !cv.languages.isEmpty()}">
+                                <section class="cv-section mb-0">
+                                    <h2>Yabancı Diller</h2>
+                                    <p th:text="${cv.languages}">İngilizce (B2)</p>
+                                </section>
+                            </div>
+                            <div class="col-md-6" th:if="${cv.certificates != null and !cv.certificates.isEmpty()}">
+                                <section class="cv-section mb-0">
+                                    <h2>Sertifikalar</h2>
+                                    <p th:text="${cv.certificates}">Oracle Java SE 11</p>
+                                </section>
+                            </div>
+                        </div>
+
+                        <section class="cv-section cv-military">
+                            <h2>Askerlik Durumu</h2>
+                            <p th:text="${cv.militaryLabel}">Yapıldı</p>
+                        </section>
+                    </article>
+                </div>
+
+                <div class="col-xl-4 no-print">
+                    <section class="panel">
+                        <div class="panel-header">
+                            <div>
+                                <h3>CV Değerlendirmesi</h3>
+                                <p>İnsan kaynaklarının gördüğü puanlar</p>
+                            </div>
+                        </div>
+                        <div class="score-block mb-3">
+                            <div class="score-block-head">
+                                <span>CV Gücü</span>
+                                <strong th:text="|%${cv.strengthScore}|">%100</strong>
+                            </div>
+                            <div class="score-track">
+                                <div class="score-fill score-fill-plum" th:style="|width: ${cv.strengthScore}%|"></div>
+                            </div>
+                        </div>
+                        <div class="score-block">
+                            <div class="score-block-head">
+                                <span>Profil Tamamlama</span>
+                                <strong th:text="|%${cv.completenessScore}|">%100</strong>
+                            </div>
+                            <div class="score-track">
+                                <div class="score-fill score-fill-gold" th:style="|width: ${cv.completenessScore}%|"></div>
+                            </div>
+                        </div>
+                        <div class="info-callout mt-3" th:if="${!#lists.isEmpty(cv.missingCvItems)}">
+                            <i class="bi bi-lightbulb"></i>
+                            <span th:text="|Eksik bölümler: ${#strings.listJoin(cv.missingCvItems, ', ')}|">Eksik bölümler</span>
+                        </div>
+                        <div class="info-callout mt-3" th:if="${#lists.isEmpty(cv.missingCvItems)}">
+                            <i class="bi bi-check2-all"></i>
+                            <span>CV'niz tüm bölümleriyle dolu görünüyor.</span>
+                        </div>
+                    </section>
+
+                    <section class="panel mt-4">
+                        <div class="panel-header">
+                            <div>
+                                <h3>KVKK Durumu</h3>
+                                <p>CV saklama bilgisi</p>
+                            </div>
+                        </div>
+                        <dl class="info-list">
+                            <div>
+                                <dt>Durum</dt>
+                                <dd>
+                                    <span class="badge-soft"
+                                          th:classappend="${cv.retentionStatus.name() == 'EXPIRED' ? ' badge-danger' : (cv.retentionStatus.name() == 'EXPIRING_SOON' ? ' badge-warning' : ' badge-success')}"
+                                          th:text="${cv.retentionLabel}">Geçerli</span>
+                                </dd>
+                            </div>
+                            <div>
+                                <dt>Saklama süresi</dt>
+                                <dd th:text="${cv.retentionPeriodLabel}">1 yıl</dd>
+                            </div>
+                            <div>
+                                <dt>Son tarih</dt>
+                                <dd th:text="${#temporals.format(cv.cvRetentionUntil, 'dd MMMM yyyy')}">01 Kas 2027</dd>
+                            </div>
+                            <div>
+                                <dt>Kalan gün</dt>
+                                <dd th:text="${cv.retentionDaysLeft >= 0 ? cv.retentionDaysLeft : 0}">300</dd>
+                            </div>
+                        </dl>
+                        <div class="info-callout mt-3">
+                            <i class="bi bi-shield-lock"></i>
+                            <span>CV'niz yalnızca seçtiğiniz saklama süresi boyunca aktif kabul edilir; süre dolduğunda panelden yenileyebilirsiniz.</span>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </main>
+
+        <footer class="app-footer">
+            <span>PatikaCV · Spring Boot online CV projesi</span>
+            <span>© 2027</span>
+        </footer>
+    </div>
+</div>
+<div th:replace="~{fragments/scripts :: scripts}"></div>
+</body>
+</html>

@@ -1,0 +1,123 @@
+@startuml
+!pragma layout smetana
+skinparam backgroundColor #FFFFFF
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam roundcorner 6
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 11
+skinparam classFontStyle bold
+skinparam packageStyle rectangle
+skinparam linetype ortho
+skinparam nodesep 26
+skinparam ranksep 30
+
+title PatikaCV — UML Class Diagram: Service Layer
+
+package "service" #FFF8EC {
+    class AuthService {
+        + MAX_LOGIN_ATTEMPTS : int = 3
+        + register(command, ip) : CvUser
+        + recordFailedLogin(username, ip) : LoginOutcome
+        + recordSuccessfulLogin(username, ip) : void
+    }
+
+    class CvUserService {
+        + getEntity(userId) : CvUser
+        + getProfileDetail(userId) : CvUserDetail
+        + updateProfile(command, ip) : void
+        + renewRetention(command, ip) : void
+        + findCandidateViews(adminId, query, field, city, education, military, minExperience, retentionStatus, status, pageable) : Page<CvUserSummary>
+        + unlockUser(userId, adminUsername, ip) : void
+        + exportRecords(adminId) : List<CvUserFileRecord>
+    }
+
+    class CvScoreService {
+        - strategies : Map<CvScoreType, CvScoreStrategy>
+        + evaluate(user) : CvScoreSummary
+    }
+
+    class DashboardService {
+        + userDashboard(userId) : CvDashboard
+        + adminDashboard(adminId) : AdminDashboard
+    }
+
+    class AuditService {
+        + recordRegistration(user, ip) : AuditEvent
+        + recordCvUpdated(user, detail, ip) : AuditEvent
+        + recordRetentionRenewed(user, ip) : AuditEvent
+        + recordCvDownloaded(user, ip) : AuditEvent
+        + findAudits(type, pageable) : Page<AuditView>
+        + findTodayUserLogins(pageable) : Page<LoginEventView>
+    }
+
+    class ViewMapper {
+        + toUserSummary(user) : CvUserSummary
+        + toUserDetail(user, scores) : CvUserDetail
+        + toAuditView(event) : AuditView
+        + toFileRecord(user) : CvUserFileRecord
+    }
+
+    interface FileStorageService {
+        + appendCvUserRecord(record) : void
+        + readCvUserRecords() : List<String>
+    }
+
+    class CsvFileStorageService
+    class FilePersistenceListener {
+        + onCvUserRegistered(event) : void
+    }
+
+    class CvUserRegisteredEvent
+}
+
+package "service.score" #FDF4F7 {
+    interface CvScoreStrategy {
+        + type() : CvScoreType
+        + evaluate(user) : CvScoreResult
+    }
+
+    class StandardCvScoreStrategy
+    class CompletenessCvScoreStrategy
+    class CvScoreResult {
+        + score : int
+        + missingItems : List<String>
+    }
+
+    CvScoreStrategy <|.. StandardCvScoreStrategy
+    CvScoreStrategy <|.. CompletenessCvScoreStrategy
+    CvScoreStrategy ..> CvScoreResult
+}
+
+package "service.document" #F6FAF9 {
+    class CvDocumentService {
+        + generate(user) : String
+        + fileName(user) : String
+    }
+
+    class CvTextDocumentBuilder {
+        + heading(text) : CvTextDocumentBuilder
+        + subheading(text) : CvTextDocumentBuilder
+        + line(text) : CvTextDocumentBuilder
+        + section(title) : CvTextDocumentBuilder
+        + paragraph(text) : CvTextDocumentBuilder
+        + build() : String
+    }
+
+    CvDocumentService --> CvTextDocumentBuilder
+}
+
+AuthService --> AuditService
+AuthService ..> CvUserRegisteredEvent
+CvUserService --> AuditService
+CvUserService --> CvScoreService
+CvUserService --> ViewMapper
+DashboardService --> CvUserService
+DashboardService --> CvScoreService
+DashboardService --> AuditService
+AuditService --> ViewMapper
+CvScoreService --> CvScoreStrategy
+CsvFileStorageService ..|> FileStorageService
+FilePersistenceListener --> FileStorageService
+FilePersistenceListener ..> CvUserRegisteredEvent
+@enduml

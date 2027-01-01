@@ -1,0 +1,85 @@
+@startuml
+!pragma layout smetana
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 6
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 11
+skinparam linetype ortho
+hide circle
+hide methods
+
+title PatikaCV — Database EER Diagram (H2 / PostgreSQL)
+
+entity "ADMINS" as admins #FDF4F7 {
+    * id : BIGINT <<PK, IDENTITY>>
+    --
+    * username : VARCHAR(50) <<UNIQUE>>
+    * full_name : VARCHAR(120)
+    * email : VARCHAR(120) <<UNIQUE>>
+    * company_name : VARCHAR(150)
+    title : VARCHAR(100)
+    * password_hash : VARCHAR(100)
+    * enabled : BOOLEAN
+    * created_at : TIMESTAMP
+}
+
+entity "CV_USERS" as users #FFF8EC {
+    * id : BIGINT <<PK, IDENTITY>>
+    --
+    * username : VARCHAR(50) <<UNIQUE>>
+    * first_name : VARCHAR(60)
+    * last_name : VARCHAR(60)
+    * email : VARCHAR(120) <<UNIQUE>>
+    * phone : VARCHAR(20)
+    * city : VARCHAR(30) <<enum City>>
+    * field : VARCHAR(30) <<enum JobField>>
+    headline : VARCHAR(120)
+    * experience_years : INT
+    * education_level : VARCHAR(20) <<enum EducationLevel>>
+    school_name : VARCHAR(150)
+    department_name : VARCHAR(120)
+    graduation_year : INT
+    * military_status : VARCHAR(20) <<enum MilitaryStatus>>
+    skills : VARCHAR(600)
+    languages : VARCHAR(300)
+    certificates : VARCHAR(400)
+    work_experience : VARCHAR(4000)
+    summary : VARCHAR(1500)
+    * password_hash : VARCHAR(100)
+    * account_status : VARCHAR(20) <<ACTIVE | BLOCKED>>
+    * failed_login_attempts : INT
+    last_login_at : TIMESTAMP
+    last_login_ip : VARCHAR(45)
+    * kvkk_consent : BOOLEAN
+    consent_at : TIMESTAMP
+    * retention_period : VARCHAR(20) <<enum CvRetentionPeriod>>
+    * cv_retention_until : DATE
+    cv_updated_at : TIMESTAMP
+    * created_at : TIMESTAMP
+    * admin_id : BIGINT <<FK -> ADMINS.id>>
+    version : BIGINT
+}
+
+entity "AUDIT_EVENTS" as audits #F6FAF9 {
+    * id : BIGINT <<PK, IDENTITY>>
+    --
+    * type : VARCHAR(40) <<enum AuditEventType>>
+    * actor_username : VARCHAR(60)
+    cv_user_id : BIGINT <<FK -> CV_USERS.id, NULL for HR events>>
+    * message : VARCHAR(500)
+    ip_address : VARCHAR(45)
+    * created_at : TIMESTAMP
+}
+
+admins ||--o{ users : "1 : N  (admin_id)"
+users |o--o{ audits : "0..1 : N  (cv_user_id)"
+
+note bottom of users
+  KVKK: kvkk_consent and consent_at are stored on the user.
+  cv_retention_until is computed from retention_period at
+  registration and recomputed when the user renews/changes it.
+  Derived status: > today+30 ACTIVE, today..+30 EXPIRING_SOON,
+  < today EXPIRED. Passwords are BCrypt hashes only.
+end note
+@enduml
