@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head(${pageTitle})}"></head>
+<body class="app-body">
+<div class="app-shell">
+    <aside th:replace="~{fragments/sidebar :: sidebar('admin', 'customers')}"></aside>
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <div class="app-main">
+        <header th:replace="~{fragments/topbar :: topbar(${currentUserDisplayName}, 'Banka Yöneticisi', 'admin')}"></header>
+
+        <main class="app-content">
+            <div th:replace="~{fragments/flash :: flash}"></div>
+
+            <a th:href="@{/admin/customers}" class="back-link">
+                <i class="bi bi-arrow-left"></i> Müşteri listesine dön
+            </a>
+
+            <div th:if="${customer.status.name() == 'BLOCKED'}" class="alert alert-warning app-alert" role="alert">
+                <i class="bi bi-lock-fill"></i>
+                <div>
+                    <strong>Bu hesap bloke durumda.</strong>
+                    <p class="mb-0">3 hatalı giriş denemesi yapılmış. Blokeyi kaldırdığınızda müşteri tekrar giriş yapabilir.</p>
+                </div>
+            </div>
+
+            <section class="panel profile-hero">
+                <div class="profile-identity">
+                    <span class="profile-avatar" th:text="${#strings.substring(customer.fullName, 0, 1)}">A</span>
+                    <div>
+                        <h3 th:text="${customer.fullName}">Ayşe Yılmaz</h3>
+                        <p>
+                            <span th:text="|@${customer.username}|">@ayse</span>
+                            <span class="dot-sep">·</span>
+                            <span th:text="${customer.email}">ayse@example.com</span>
+                            <span class="dot-sep">·</span>
+                            <span th:text="|#${customer.id}|">#1</span>
+                        </p>
+                        <span class="badge-soft"
+                              th:classappend="${customer.status.name() == 'ACTIVE'} ? ' badge-success' : ' badge-danger'"
+                              th:text="${customer.statusLabel}">Aktif</span>
+                    </div>
+                </div>
+                <div class="profile-balance">
+                    <span>Kullanılabilir bakiye</span>
+                    <strong th:text="${@money.format(customer.balance)}">₺14.500,00</strong>
+                    <form th:if="${customer.status.name() == 'BLOCKED'}"
+                          th:action="@{/admin/customers/{id}/unlock(id=${customer.id})}" method="post"
+                          data-confirm="Bu müşterinin blokesini kaldırmak istediğinize emin misiniz?">
+                        <button type="submit" class="btn btn-brand">
+                            <i class="bi bi-unlock"></i> Blokeyi Kaldır
+                        </button>
+                    </form>
+                </div>
+            </section>
+
+            <div class="row g-4">
+                <div class="col-lg-4">
+                    <section class="panel h-100">
+                        <div class="panel-header">
+                            <div>
+                                <h3>Hesap &amp; İletişim</h3>
+                                <p>Temel müşteri bilgileri</p>
+                            </div>
+                        </div>
+                        <dl class="info-list">
+                            <div>
+                                <dt>Müşteri numarası</dt>
+                                <dd th:text="|PB-${#numbers.formatInteger(customer.id, 4)}|">PB-0001</dd>
+                            </div>
+                            <div>
+                                <dt>E-posta</dt>
+                                <dd th:text="${customer.email}">ayse@example.com</dd>
+                            </div>
+                            <div>
+                                <dt>Banka / Şube</dt>
+                                <dd>
+                                    <span th:text="${customer.adminFullName != null ? customer.adminFullName : 'PatikaBank'}">PatikaBank</span>
+                                    <small class="cell-sub d-block" th:if="${customer.adminUsername != null}"
+                                           th:text="|@${customer.adminUsername}|">@admin</small>
+                                </dd>
+                            </div>
+                            <div>
+                                <dt>Kayıt tarihi</dt>
+                                <dd th:text="${#temporals.format(customer.createdAt, 'dd MMMM yyyy, HH:mm')}">01 Ocak 2027</dd>
+                            </div>
+                        </dl>
+                    </section>
+                </div>
+
+                <div class="col-lg-4">
+                    <section class="panel h-100">
+                        <div class="panel-header">
+                            <div>
+                                <h3>Güvenlik</h3>
+                                <p>Şifre ve giriş bilgileri</p>
+                            </div>
+                        </div>
+                        <dl class="info-list">
+                            <div>
+                                <dt>Şifre</dt>
+                                <dd class="password-masked">
+                                    <span th:text="${customer.maskedPassword}">••••••••</span>
+                                    <small>BCrypt hash · gösterilmez</small>
+                                </dd>
+                            </div>
+                            <div>
+                                <dt>Başarısız giriş</dt>
+                                <dd th:text="|${customer.failedLoginAttempts} / 3|">0 / 3</dd>
+                            </div>
+                            <div>
+                                <dt>Son giriş</dt>
+                                <dd th:text="${customer.lastLoginAt != null ? #temporals.format(customer.lastLoginAt, 'dd MMM yyyy, HH:mm') : 'Hiç giriş yapmadı'}">—</dd>
+                            </div>
+                            <div>
+                                <dt>Son giriş IP</dt>
+                                <dd th:text="${customer.lastLoginIp != null ? customer.lastLoginIp : '—'}">—</dd>
+                            </div>
+                        </dl>
+                    </section>
+                </div>
+
+                <div class="col-lg-4">
+                    <section class="panel h-100">
+                        <div class="panel-header">
+                            <div>
+                                <h3>Hesap Özeti</h3>
+                                <p>Aktivite istatistikleri</p>
+                            </div>
+                        </div>
+                        <dl class="info-list">
+                            <div>
+                                <dt>Güncel bakiye</dt>
+                                <dd th:text="${@money.format(customer.balance)}">₺14.500,00</dd>
+                            </div>
+                            <div>
+                                <dt>Toplam işlem</dt>
+                                <dd th:text="${customer.transactionCount}">0</dd>
+                            </div>
+                            <div>
+                                <dt>Toplam giriş</dt>
+                                <dd th:text="${loginCount}">0</dd>
+                            </div>
+                            <div>
+                                <dt>Hesap durumu</dt>
+                                <dd th:text="${customer.statusLabel}">Aktif</dd>
+                            </div>
+                        </dl>
+                    </section>
+                </div>
+            </div>
+
+            <div class="row g-4 mt-1">
+                <div class="col-xl-8">
+                    <section class="panel h-100">
+                        <div class="panel-header">
+                            <div>
+                                <h3>İşlem Geçmişi</h3>
+                                <p th:text="|Toplam ${transactions.totalElements} işlem kaydı|">Toplam 0 işlem kaydı</p>
+                            </div>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table app-table align-middle mb-0">
+                                <thead>
+                                <tr>
+                                    <th>Tarih</th>
+                                    <th>İşlem No</th>
+                                    <th>Tür</th>
+                                    <th>Karşı taraf</th>
+                                    <th class="text-end">Tutar</th>
+                                    <th class="text-end">Bakiye</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr th:each="tx : ${transactions.content}">
+                                    <td class="text-nowrap" th:text="${#temporals.format(tx.createdAt, 'dd MMM yyyy, HH:mm')}">01 Oca 2027</td>
+                                    <td><code class="ref-code" th:text="${tx.referenceNo}">TRX-...</code></td>
+                                    <td><span class="type-pill" th:text="${tx.typeLabel}">Para Yatırma</span></td>
+                                    <td th:text="${tx.counterparty}">Nakit yatırma</td>
+                                    <td class="text-end text-nowrap">
+                                        <span th:if="${tx.direction == 'IN'}" class="amount amount-in" th:text="|+${@money.format(tx.amount)}|">+₺0,00</span>
+                                        <span th:if="${tx.direction == 'OUT'}" class="amount amount-out" th:text="|−${@money.format(tx.amount)}|">−₺0,00</span>
+                                        <span th:if="${tx.direction == null}" class="amount" th:text="${@money.format(tx.amount)}">₺0,00</span>
+                                    </td>
+                                    <td class="text-end text-nowrap" th:text="${tx.balanceAfter != null ? @money.format(tx.balanceAfter) : '—'}">₺0,00</td>
+                                </tr>
+                                <tr th:if="${#lists.isEmpty(transactions.content)}">
+                                    <td colspan="6">
+                                        <div class="empty-state">
+                                            <i class="bi bi-receipt"></i>
+                                            <strong>İşlem kaydı yok</strong>
+                                        </div>
+                                    </td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div th:replace="~{fragments/pagination :: pagination(${transactions}, ${transactionsBasePath}, 8, '', '')}"></div>
+                    </section>
+                </div>
+
+                <div class="col-xl-4">
+                    <section class="panel h-100">
+                        <div class="panel-header">
+                            <div>
+                                <h3>Giriş Geçmişi</h3>
+                                <p>Son başarılı girişler</p>
+                            </div>
+                        </div>
+                        <ul class="timeline-list">
+                            <li th:each="login : ${loginHistory}">
+                                <span class="timeline-dot"></span>
+                                <div>
+                                    <strong th:text="${#temporals.format(login.occurredAt, 'dd MMM yyyy, HH:mm')}">01 Oca 2027, 16:00</strong>
+                                    <small th:text="|IP: ${login.ipAddress}|">IP: 127.0.0.1</small>
+                                </div>
+                            </li>
+                            <li th:if="${#lists.isEmpty(loginHistory)}">
+                                <div class="empty-state compact">
+                                    <i class="bi bi-box-arrow-in-right"></i>
+                                    <span>Henüz giriş kaydı yok.</span>
+                                </div>
+                            </li>
+                        </ul>
+                    </section>
+                </div>
+            </div>
+        </main>
+
+        <footer class="app-footer">
+            <span>PatikaBank · Spring Boot ATM projesi</span>
+            <span>© 2027</span>
+        </footer>
+    </div>
+</div>
+<div th:replace="~{fragments/scripts :: scripts}"></div>
+</body>
+</html>

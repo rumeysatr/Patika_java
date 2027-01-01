@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head(${pageTitle})}"></head>
+<body class="app-body">
+<div class="app-shell">
+    <aside th:replace="~{fragments/sidebar :: sidebar('admin', 'logins')}"></aside>
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <div class="app-main">
+        <header th:replace="~{fragments/topbar :: topbar(${currentUserDisplayName}, 'Banka Yöneticisi', 'admin')}"></header>
+
+        <main class="app-content">
+            <div th:replace="~{fragments/flash :: flash}"></div>
+
+            <section class="page-intro">
+                <div>
+                    <span class="eyebrow">Günlük Takip</span>
+                    <h2>Bugün sisteme giren müşteriler</h2>
+                    <p th:text="|${todayLabel} · Bugün 00:00'dan itibaren başarılı müşteri girişleri (INNER JOIN).|">01 Ocak 2027</p>
+                </div>
+                <div class="page-intro-actions">
+                    <a th:href="@{/admin/audits}" class="btn btn-soft">
+                        <i class="bi bi-clipboard-check"></i> Tüm Denetim Kayıtları
+                    </a>
+                </div>
+            </section>
+
+            <section class="panel">
+                <div class="panel-header">
+                    <div>
+                        <h3>Giriş Listesi</h3>
+                        <p th:text="|Bugün toplam ${logins.totalElements} müşteri girişi yapıldı|">Bugün toplam 0 müşteri girişi yapıldı</p>
+                    </div>
+                    <span class="badge-soft badge-success"><i class="bi bi-broadcast"></i> Canlı</span>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table app-table align-middle mb-0">
+                        <thead>
+                        <tr>
+                            <th>Saat</th>
+                            <th>Müşteri</th>
+                            <th>Kullanıcı Adı</th>
+                            <th>E-posta</th>
+                            <th>IP Adresi</th>
+                            <th class="text-end">Bakiye</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="login : ${logins.content}">
+                            <td>
+                                <span class="time-chip" th:text="${#temporals.format(login.occurredAt, 'HH:mm')}">09:15</span>
+                            </td>
+                            <td>
+                                <div class="customer-cell">
+                                    <span class="mini-avatar" th:text="${#strings.substring(login.fullName, 0, 1)}">A</span>
+                                    <div>
+                                        <a class="table-link" th:href="@{/admin/customers/{id}(id=${login.customerId})}">
+                                            <strong th:text="${login.fullName}">Ayşe Yılmaz</strong>
+                                        </a>
+                                        <small th:text="|#${login.customerId}|">#1</small>
+                                    </div>
+                                </div>
+                            </td>
+                            <td th:text="|@${login.username}|">@ayse</td>
+                            <td th:text="${login.email}">ayse@example.com</td>
+                            <td><span class="ip-chip" th:text="${login.ipAddress}">127.0.0.1</span></td>
+                            <td class="text-end text-nowrap">
+                                <a th:href="@{/admin/customers/{id}(id=${login.customerId})}" class="btn btn-sm btn-soft">
+                                    <i class="bi bi-wallet2"></i> Detay
+                                </a>
+                            </td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(logins.content)}">
+                            <td colspan="6">
+                                <div class="empty-state">
+                                    <i class="bi bi-box-arrow-in-right"></i>
+                                    <strong>Bugün henüz giriş yok</strong>
+                                    <span>Müşteriler sisteme giriş yaptığında burada listelenir.</span>
+                                </div>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div th:replace="~{fragments/pagination :: pagination(${logins}, '/admin/logins', ${size}, '', '')}"></div>
+            </section>
+        </main>
+
+        <footer class="app-footer">
+            <span>PatikaBank · Spring Boot ATM projesi</span>
+            <span>© 2027</span>
+        </footer>
+    </div>
+</div>
+<div th:replace="~{fragments/scripts :: scripts}"></div>
+</body>
+</html>

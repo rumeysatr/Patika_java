@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head(${pageTitle})}"></head>
+<body class="app-body">
+<div class="app-shell">
+    <aside th:replace="~{fragments/sidebar :: sidebar('customer', 'dashboard')}"></aside>
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <div class="app-main">
+        <header th:replace="~{fragments/topbar :: topbar(${currentUserDisplayName}, 'Müşteri', 'customer')}"></header>
+
+        <main class="app-content">
+            <div th:replace="~{fragments/flash :: flash}"></div>
+
+            <section class="hero-balance">
+                <div class="hero-balance-info">
+                    <span class="eyebrow eyebrow-light">Kullanılabilir bakiye</span>
+                    <h2 class="balance-amount" th:text="${@money.format(dashboard.balance)}">₺14.500,00</h2>
+                    <p class="hero-meta">
+                        Hoş geldiniz, <strong th:text="${dashboard.fullName}">Ayşe Yılmaz</strong>
+                        <span class="dot-sep">·</span>
+                        Müşteri No: <span th:text="|PB-${#numbers.formatInteger(dashboard.customerId, 4)}|">PB-0001</span>
+                    </p>
+                    <div class="hero-actions">
+                        <a th:href="@{/customer/deposit}" class="btn btn-mint">
+                            <i class="bi bi-plus-circle"></i> Para Yatır
+                        </a>
+                        <a th:href="@{/customer/withdraw}" class="btn btn-ghost-light">
+                            <i class="bi bi-dash-circle"></i> Para Çek
+                        </a>
+                        <a th:href="@{/customer/transfer}" class="btn btn-ghost-light">
+                            <i class="bi bi-send"></i> Havale Yap
+                        </a>
+                    </div>
+                </div>
+                <div class="hero-balance-visual" aria-hidden="true">
+                    <div class="hero-orb orb-1"></div>
+                    <div class="hero-orb orb-2"></div>
+                    <div class="hero-card-chip"><i class="bi bi-credit-card-2-front"></i></div>
+                    <div class="hero-mini">
+                        <span>Son giriş</span>
+                        <strong th:text="${dashboard.lastLoginAt != null ? #temporals.format(dashboard.lastLoginAt, 'dd MMM yyyy, HH:mm') : 'İlk giriş'}">01 Oca 2027, 16:00</strong>
+                    </div>
+                </div>
+            </section>
+
+            <div class="row g-3 mt-1">
+                <div class="col-sm-6 col-xl-3">
+                    <div class="stat-card">
+                        <span class="stat-icon stat-icon-green"><i class="bi bi-arrow-down-left"></i></span>
+                        <div class="stat-body">
+                            <span class="stat-label">Toplam Yatırılan</span>
+                            <strong class="stat-value" th:text="${@money.format(dashboard.totalDeposited)}">₺0,00</strong>
+                            <small class="stat-note">Tüm zamanlar</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-xl-3">
+                    <div class="stat-card">
+                        <span class="stat-icon stat-icon-red"><i class="bi bi-arrow-up-right"></i></span>
+                        <div class="stat-body">
+                            <span class="stat-label">Toplam Çekilen</span>
+                            <strong class="stat-value" th:text="${@money.format(dashboard.totalWithdrawn)}">₺0,00</strong>
+                            <small class="stat-note">Tüm zamanlar</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-xl-3">
+                    <div class="stat-card">
+                        <span class="stat-icon stat-icon-amber"><i class="bi bi-send"></i></span>
+                        <div class="stat-body">
+                            <span class="stat-label">Gönderilen Havale</span>
+                            <strong class="stat-value" th:text="${@money.format(dashboard.totalSent)}">₺0,00</strong>
+                            <small class="stat-note">Tüm zamanlar</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-xl-3">
+                    <div class="stat-card">
+                        <span class="stat-icon stat-icon-blue"><i class="bi bi-inbox"></i></span>
+                        <div class="stat-body">
+                            <span class="stat-label">Alınan Havale</span>
+                            <strong class="stat-value" th:text="${@money.format(dashboard.totalReceived)}">₺0,00</strong>
+                            <small class="stat-note">Tüm zamanlar</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-4 mt-1">
+                <div class="col-xl-8">
+                    <section class="panel h-100">
+                        <div class="panel-header">
+                            <div>
+                                <h3>Son İşlemler</h3>
+                                <p>Hesabınızdaki son hareketler</p>
+                            </div>
+                            <a th:href="@{/customer/transactions}" class="btn btn-sm btn-soft">
+                                Tümünü Gör <i class="bi bi-arrow-right"></i>
+                            </a>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table app-table align-middle mb-0">
+                                <thead>
+                                <tr>
+                                    <th>İşlem</th>
+                                    <th>Karşı taraf / Açıklama</th>
+                                    <th>Tarih</th>
+                                    <th class="text-end">Tutar</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr th:each="tx : ${dashboard.recentTransactions}">
+                                    <td>
+                                        <div class="tx-type">
+                                            <span class="tx-icon"
+                                                  th:classappend="${tx.direction == 'IN'} ? ' tx-in' : ' tx-out'">
+                                                <i class="bi"
+                                                   th:classappend="${tx.direction == 'IN' ? ' bi-arrow-down-left' : (tx.direction == 'OUT' ? ' bi-arrow-up-right' : ' bi-send')}"></i>
+                                            </span>
+                                            <div>
+                                                <strong th:text="${tx.typeLabel}">Para Yatırma</strong>
+                                                <small th:text="${tx.statusLabel}">Başarılı</small>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <span class="cell-strong" th:text="${tx.counterparty}">Nakit yatırma</span>
+                                        <small class="cell-sub" th:text="${tx.description}">Açıklama</small>
+                                    </td>
+                                    <td class="text-nowrap" th:text="${#temporals.format(tx.createdAt, 'dd MMM yyyy, HH:mm')}">01 Oca 2027, 16:00</td>
+                                    <td class="text-end text-nowrap">
+                                        <span th:if="${tx.direction == 'IN'}" class="amount amount-in" th:text="|+${@money.format(tx.amount)}|">+₺0,00</span>
+                                        <span th:if="${tx.direction == 'OUT'}" class="amount amount-out" th:text="|−${@money.format(tx.amount)}|">−₺0,00</span>
+                                        <span th:if="${tx.direction == null}" class="amount" th:text="${@money.format(tx.amount)}">₺0,00</span>
+                                    </td>
+                                </tr>
+                                <tr th:if="${#lists.isEmpty(dashboard.recentTransactions)}">
+                                    <td colspan="4">
+                                        <div class="empty-state">
+                                            <i class="bi bi-inbox"></i>
+                                            <strong>Henüz işlem yok</strong>
+                                            <span>İlk yatırımınızı yaparak başlayabilirsiniz.</span>
+                                        </div>
+                                    </td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+                </div>
+
+                <div class="col-xl-4">
+                    <section class="panel">
+                        <div class="panel-header">
+                            <div>
+                                <h3>Hesap Bilgileri</h3>
+                                <p>Profil özetiniz</p>
+                            </div>
+                        </div>
+                        <dl class="info-list">
+                            <div>
+                                <dt>Kullanıcı adı</dt>
+                                <dd th:text="${dashboard.username}">ayse</dd>
+                            </div>
+                            <div>
+                                <dt>Hesap durumu</dt>
+                                <dd><span class="badge-soft badge-success">Aktif</span></dd>
+                            </div>
+                            <div>
+                                <dt>Son giriş</dt>
+                                <dd th:text="${dashboard.lastLoginAt != null ? #temporals.format(dashboard.lastLoginAt, 'dd MMM yyyy, HH:mm') : 'İlk giriş'}">-</dd>
+                            </div>
+                            <div>
+                                <dt>IP adresi</dt>
+                                <dd th:text="${dashboard.lastLoginIp != null ? dashboard.lastLoginIp : '—'}">—</dd>
+                            </div>
+                            <div>
+                                <dt>Toplam işlem</dt>
+                                <dd th:text="${dashboard.transactionCount}">0</dd>
+                            </div>
+                        </dl>
+                        <a th:href="@{/customer/profile}" class="btn btn-soft w-100 mt-3">
+                            <i class="bi bi-person-gear"></i> Profili Görüntüle
+                        </a>
+                    </section>
+
+                    <section class="tip-panel mt-4">
+                        <span class="tip-icon"><i class="bi bi-lightbulb"></i></span>
+                        <div>
+                            <strong>Güvenliğiniz için</strong>
+                            <p>Şifrenizi kimseyle paylaşmayın. Üç hatalı giriş denemesinde hesabınız otomatik olarak bloke edilir.</p>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </main>
+
+        <footer class="app-footer">
+            <span>PatikaBank · Spring Boot ATM projesi</span>
+            <span>© 2027</span>
+        </footer>
+    </div>
+</div>
+<div th:replace="~{fragments/scripts :: scripts}"></div>
+</body>
+</html>

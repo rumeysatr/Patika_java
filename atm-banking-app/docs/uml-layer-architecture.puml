@@ -1,0 +1,68 @@
+@startuml
+!pragma layout smetana
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 11
+skinparam componentStyle rectangle
+skinparam linetype ortho
+
+title PatikaBank — Layered Architecture (Spring Boot)
+
+package "Presentation" #EAF3FF {
+    [Thymeleaf UI\nBootstrap 5 · jQuery · custom CSS] as UI
+    [Spring MVC Controllers\AuthController · CustomerController · AdminController] as MVC
+    [Admin REST API\nspringdoc-openapi / Swagger UI] as API
+}
+
+package "Security" #F5F0FF {
+    [Spring Security 6\nForm login · BCrypt · RBAC · CSRF] as SEC
+    [AccountUserDetailsService\nRoleBasedSuccessHandler · LoginFailureHandler] as SECH
+}
+
+package "Service Layer" #FFF9EC {
+    [AuthService] as AUTH
+    [BankingService\n(Facade)] as BANK
+    [TransactionStrategyFactory\n+ Deposit / Withdraw / Transfer\nStrategy · Template Method] as STRAT
+    [AuditService] as AUDIT
+    [CustomerService · TransactionQueryService] as QUERY
+    [DashboardService\nStream API aggregations] as DASH
+    [FilePersistenceListener\nAFTER_COMMIT observer] as LISTEN
+}
+
+package "Persistence Layer" #EEF7F2 {
+    [Spring Data JPA Repositories\nAdmin · Customer · Transaction · Audit] as REPO
+    [CsvFileStorageService\njava.nio.file I/O] as FILE
+}
+
+database "H2 file database\n./data/atmdb.mv.db\n(optional PostgreSQL profile)" as DB
+folder "CSV files\ndata/customers.csv\ndata/transactions.csv" as CSV
+folder "Log files\nlogs/atm.log\nlogs/audit.log" as LOGF
+
+UI --> MVC : HTTP form requests
+API --> SEC
+MVC --> SEC
+SEC --> SECH
+SECH --> AUTH
+MVC --> BANK
+MVC --> QUERY
+MVC --> DASH
+API --> DASH
+API --> QUERY
+API --> AUDIT
+BANK --> STRAT
+BANK --> AUDIT
+BANK ..> LISTEN : TransactionCompletedEvent\n(after commit)
+AUTH --> AUDIT
+AUTH ..> LISTEN : CustomerRegisteredEvent\n(after commit)
+AUDIT --> REPO : audit_events
+AUTH --> REPO : admins / customers
+BANK --> REPO : customers / account_transactions
+QUERY --> REPO
+DASH --> REPO
+LISTEN --> FILE
+FILE --> CSV
+REPO --> DB
+AUDIT ..> LOGF : SLF4J "AUDIT" logger
+@enduml

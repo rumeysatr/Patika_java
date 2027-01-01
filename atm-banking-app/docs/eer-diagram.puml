@@ -1,0 +1,86 @@
+@startuml
+!pragma layout smetana
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 6
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 11
+skinparam linetype ortho
+hide circle
+hide methods
+
+title PatikaBank — Database EER Diagram (H2 / PostgreSQL)
+
+entity "ADMINS" as admins #F4F8FB {
+    * id : BIGINT <<PK, IDENTITY>>
+    --
+    * username : VARCHAR(50) <<UNIQUE>>
+    * full_name : VARCHAR(120)
+    * email : VARCHAR(120) <<UNIQUE>>
+    * password_hash : VARCHAR(100)
+    * enabled : BOOLEAN
+    * created_at : TIMESTAMP
+}
+
+entity "CUSTOMERS" as customers #EEF7F2 {
+    * id : BIGINT <<PK, IDENTITY>>
+    --
+    * username : VARCHAR(50) <<UNIQUE>>
+    * full_name : VARCHAR(120)
+    * email : VARCHAR(120) <<UNIQUE>>
+    * password_hash : VARCHAR(100)
+    * balance : DECIMAL(19,2)
+    * status : VARCHAR(20) <<ACTIVE | BLOCKED>>
+    * failed_login_attempts : INT
+    last_login_at : TIMESTAMP
+    last_login_ip : VARCHAR(45)
+    * created_at : TIMESTAMP
+    * admin_id : BIGINT <<FK -> ADMINS.id>>
+    version : BIGINT
+}
+
+entity "ACCOUNT_TRANSACTIONS" as transactions #FFF9EC {
+    * id : BIGINT <<PK, IDENTITY>>
+    --
+    * reference_no : VARCHAR(40) <<UNIQUE>>
+    * type : VARCHAR(20) <<DEPOSIT | WITHDRAW | TRANSFER>>
+    * status : VARCHAR(20) <<SUCCESS | FAILED>>
+    * amount : DECIMAL(19,2)
+    * source_balance_after : DECIMAL(19,2)
+    target_balance_after : DECIMAL(19,2) <<NULL for non-transfer>>
+    * source_customer_id : BIGINT <<FK -> CUSTOMERS.id>>
+    target_customer_id : BIGINT <<FK -> CUSTOMERS.id, NULL>>
+    description : VARCHAR(255)
+    ip_address : VARCHAR(45)
+    * created_at : TIMESTAMP
+}
+
+entity "AUDIT_EVENTS" as audits #F5F0FF {
+    * id : BIGINT <<PK, IDENTITY>>
+    --
+    * type : VARCHAR(40) <<enum AuditEventType>>
+    * actor_username : VARCHAR(60)
+    customer_id : BIGINT <<FK -> CUSTOMERS.id, NULL for admin events>>
+    amount : DECIMAL(19,2)
+    reference_no : VARCHAR(40)
+    * message : VARCHAR(500)
+    ip_address : VARCHAR(45)
+    * created_at : TIMESTAMP
+}
+
+admins ||--o{ customers : "1 : N  (admin_id)"
+customers ||--o{ transactions : "1 : N  (source_customer_id)"
+customers |o--o{ transactions : "0..1 : N  (target_customer_id)"
+customers |o--o{ audits : "0..1 : N  (customer_id)"
+
+note bottom of customers
+  Unique constraints are enforced both in the
+  database (uk indexes) and in AuthService.
+  Passwords are BCrypt hashes only.
+end note
+
+note bottom of transactions
+  A transfer is stored once with source and target.
+  It is shown as OUT for the sender and IN for the receiver.
+end note
+@enduml

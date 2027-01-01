@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head(${pageTitle})}"></head>
+<body class="app-body">
+<div class="app-shell">
+    <aside th:replace="~{fragments/sidebar :: sidebar('customer', 'profile')}"></aside>
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <div class="app-main">
+        <header th:replace="~{fragments/topbar :: topbar(${currentUserDisplayName}, 'Müşteri', 'customer')}"></header>
+
+        <main class="app-content">
+            <div th:replace="~{fragments/flash :: flash}"></div>
+
+            <section class="panel profile-hero">
+                <div class="profile-identity">
+                    <span class="profile-avatar" th:text="${#strings.substring(customer.fullName, 0, 1)}">A</span>
+                    <div>
+                        <h3 th:text="${customer.fullName}">Ayşe Yılmaz</h3>
+                        <p>
+                            <span th:text="|@${customer.username}|">@ayse</span>
+                            <span class="dot-sep">·</span>
+                            <span th:text="${customer.email}">ayse@example.com</span>
+                        </p>
+                        <span class="badge-soft"
+                              th:classappend="${customer.status.name() == 'ACTIVE'} ? ' badge-success' : ' badge-danger'"
+                              th:text="${customer.statusLabel}">Aktif</span>
+                    </div>
+                </div>
+                <div class="profile-balance">
+                    <span>Kullanılabilir bakiye</span>
+                    <strong th:text="${@money.format(customer.balance)}">₺14.500,00</strong>
+                    <a th:href="@{/customer/dashboard}" class="btn btn-sm btn-soft">
+                        <i class="bi bi-grid-1x2"></i> Hesap Özeti
+                    </a>
+                </div>
+            </section>
+
+            <div class="row g-4">
+                <div class="col-lg-6">
+                    <section class="panel h-100">
+                        <div class="panel-header">
+                            <div>
+                                <h3>Hesap Bilgileri</h3>
+                                <p>Kayıtlı temel bilgileriniz</p>
+                            </div>
+                        </div>
+                        <dl class="info-list">
+                            <div>
+                                <dt>Müşteri numarası</dt>
+                                <dd th:text="|PB-${#numbers.formatInteger(customer.id, 4)}|">PB-0001</dd>
+                            </div>
+                            <div>
+                                <dt>Kullanıcı adı</dt>
+                                <dd th:text="${customer.username}">ayse</dd>
+                            </div>
+                            <div>
+                                <dt>E-posta</dt>
+                                <dd th:text="${customer.email}">ayse@example.com</dd>
+                            </div>
+                            <div>
+                                <dt>Banka / Şube</dt>
+                                <dd th:text="${customer.adminFullName != null ? customer.adminFullName : 'PatikaBank'}">PatikaBank</dd>
+                            </div>
+                            <div>
+                                <dt>Kayıt tarihi</dt>
+                                <dd th:text="${#temporals.format(customer.createdAt, 'dd MMMM yyyy, HH:mm')}">01 Ocak 2027</dd>
+                            </div>
+                            <div>
+                                <dt>Toplam işlem</dt>
+                                <dd th:text="${customer.transactionCount}">0</dd>
+                            </div>
+                        </dl>
+                    </section>
+                </div>
+
+                <div class="col-lg-6">
+                    <section class="panel h-100">
+                        <div class="panel-header">
+                            <div>
+                                <h3>Güvenlik</h3>
+                                <p>Oturum ve şifre bilgileri</p>
+                            </div>
+                        </div>
+                        <dl class="info-list">
+                            <div>
+                                <dt>Şifre</dt>
+                                <dd class="password-masked">
+                                    <span th:text="${customer.maskedPassword}">••••••••</span>
+                                    <small>BCrypt ile hashlenmiştir</small>
+                                </dd>
+                            </div>
+                            <div>
+                                <dt>Son giriş</dt>
+                                <dd th:text="${customer.lastLoginAt != null ? #temporals.format(customer.lastLoginAt, 'dd MMM yyyy, HH:mm') : 'İlk giriş'}">—</dd>
+                            </div>
+                            <div>
+                                <dt>Son giriş IP</dt>
+                                <dd th:text="${customer.lastLoginIp != null ? customer.lastLoginIp : '—'}">—</dd>
+                            </div>
+                            <div>
+                                <dt>Başarısız giriş denemesi</dt>
+                                <dd th:text="|${customer.failedLoginAttempts} / 3|">0 / 3</dd>
+                            </div>
+                            <div>
+                                <dt>Hesap durumu</dt>
+                                <dd th:text="${customer.statusLabel}">Aktif</dd>
+                            </div>
+                        </dl>
+                        <div class="info-callout mt-3">
+                            <i class="bi bi-shield-lock"></i>
+                            <span>Şifreniz veritabanında yalnızca BCrypt özeti olarak tutulur; hiçbir ekranda veya logda açık hali görünmez.</span>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </main>
+
+        <footer class="app-footer">
+            <span>PatikaBank · Spring Boot ATM projesi</span>
+            <span>© 2027</span>
+        </footer>
+    </div>
+</div>
+<div th:replace="~{fragments/scripts :: scripts}"></div>
+</body>
+</html>

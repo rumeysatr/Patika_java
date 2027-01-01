@@ -1,0 +1,152 @@
+@startuml
+!pragma layout smetana
+skinparam backgroundColor #FFFFFF
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam roundcorner 6
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 11
+skinparam classFontStyle bold
+skinparam packageStyle rectangle
+skinparam linetype ortho
+skinparam nodesep 26
+skinparam ranksep 30
+
+title PatikaBank — UML Class Diagram: Domain Model & Repositories
+
+package "domain" #F4F8FB {
+    abstract class BaseEntity {
+        - id : Long
+        - createdAt : LocalDateTime
+        # onCreate() : void
+    }
+
+    class Admin {
+        - username : String
+        - fullName : String
+        - email : String
+        - passwordHash : String
+        - enabled : boolean
+        - customers : List<Customer>
+    }
+
+    class Customer {
+        - username : String
+        - fullName : String
+        - email : String
+        - passwordHash : String
+        - balance : BigDecimal
+        - status : AccountStatus
+        - failedLoginAttempts : int
+        - lastLoginAt : LocalDateTime
+        - lastLoginIp : String
+        - admin : Admin
+        - version : Long
+        + isBlocked() : boolean
+    }
+
+    class AccountTransaction {
+        - referenceNo : String
+        - type : TransactionType
+        - status : TransactionStatus
+        - amount : BigDecimal
+        - sourceBalanceAfter : BigDecimal
+        - targetBalanceAfter : BigDecimal
+        - sourceCustomer : Customer
+        - targetCustomer : Customer
+        - description : String
+        - ipAddress : String
+    }
+
+    class AuditEvent {
+        - type : AuditEventType
+        - actorUsername : String
+        - customer : Customer
+        - amount : BigDecimal
+        - referenceNo : String
+        - message : String
+        - ipAddress : String
+    }
+
+    enum AccountStatus {
+        ACTIVE
+        BLOCKED
+    }
+
+    enum TransactionType {
+        DEPOSIT
+        WITHDRAW
+        TRANSFER
+    }
+
+    enum TransactionStatus {
+        SUCCESS
+        FAILED
+    }
+
+    enum AuditEventType {
+        REGISTER
+        LOGIN_SUCCESS
+        LOGIN_FAILED
+        LOGIN_BLOCKED
+        ADMIN_LOGIN
+        DEPOSIT_SUCCESS
+        DEPOSIT_FAILED
+        WITHDRAW_SUCCESS
+        WITHDRAW_FAILED
+        TRANSFER_SUCCESS
+        TRANSFER_FAILED
+        ACCOUNT_UNLOCKED
+        EXPORT
+    }
+
+    BaseEntity <|-- Admin
+    BaseEntity <|-- Customer
+    BaseEntity <|-- AccountTransaction
+    BaseEntity <|-- AuditEvent
+
+    Admin "1" -- "0..*" Customer : manages\n(admin_id)
+    Customer "1" -- "0..*" AccountTransaction : source customer
+    Customer "0..1" -- "0..*" AccountTransaction : target customer
+    Customer "0..1" -- "0..*" AuditEvent : customer events
+
+    Customer --> AccountStatus
+    AccountTransaction --> TransactionType
+    AccountTransaction --> TransactionStatus
+    AuditEvent --> AuditEventType
+}
+
+package "repository" #F6F6F6 {
+    interface AdminRepository {
+        + findByUsernameIgnoreCase(username) : Optional<Admin>
+        + findFirstByOrderByIdAsc() : Optional<Admin>
+    }
+
+    interface CustomerRepository {
+        + findByIdForUpdate(id) : Optional<Customer>
+        + findByUsernameForUpdate(username) : Optional<Customer>
+        + findAllByAdminId(adminId, pageable) : Page<Customer>
+        + searchByAdminId(adminId, query, pageable) : Page<Customer>
+        + sumBalanceByAdminId(adminId) : BigDecimal
+    }
+
+    interface AccountTransactionRepository {
+        + findForCustomer(customerId, pageable) : Page<AccountTransaction>
+        + findForCustomerAndType(customerId, type, pageable) : Page<AccountTransaction>
+        + sumSent(customerId, type, status) : BigDecimal
+        + sumReceived(customerId, type, status) : BigDecimal
+    }
+
+    interface AuditEventRepository {
+        + findAllNewest(pageable) : Page<AuditEvent>
+        + findCustomerLoginsInRange(type, from, to, pageable) : Page<AuditEvent>
+        + countCustomerLoginsInRange(type, from, to) : long
+    }
+}
+
+AdminRepository ..> Admin
+CustomerRepository ..> Customer
+AccountTransactionRepository ..> AccountTransaction
+AuditEventRepository ..> AuditEvent
+CustomerRepository ..> Admin : INNER JOIN\n(admin_id)
+@enduml

@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head(${pageTitle})}"></head>
+<body class="app-body">
+<div class="app-shell">
+    <aside th:replace="~{fragments/sidebar :: sidebar('customer', 'transactions')}"></aside>
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <div class="app-main">
+        <header th:replace="~{fragments/topbar :: topbar(${currentUserDisplayName}, 'Müşteri', 'customer')}"></header>
+
+        <main class="app-content">
+            <div th:replace="~{fragments/flash :: flash}"></div>
+
+            <section class="panel">
+                <div class="panel-header panel-header-wrap">
+                    <div>
+                        <h3>İşlem Geçmişi</h3>
+                        <p>Para yatırma, çekme ve havale hareketlerinizin tamamı</p>
+                    </div>
+                    <form th:action="@{/customer/transactions}" method="get" class="filter-bar">
+                        <div class="filter-field">
+                            <label class="visually-hidden" for="type">İşlem türü</label>
+                            <select id="type" name="type" class="form-select form-select-sm">
+                                <option value="" th:selected="${selectedType == null}">Tüm işlemler</option>
+                                <option th:each="t : ${types}" th:value="${t.name()}"
+                                        th:text="${t.label}" th:selected="${selectedType == t}">Para Yatırma</option>
+                            </select>
+                        </div>
+                        <div class="filter-field">
+                            <label class="visually-hidden" for="size">Sayfa boyutu</label>
+                            <select id="size" name="size" class="form-select form-select-sm auto-submit-select">
+                                <option value="5" th:selected="${size == 5}">5 / sayfa</option>
+                                <option value="10" th:selected="${size == 10}">10 / sayfa</option>
+                                <option value="20" th:selected="${size == 20}">20 / sayfa</option>
+                                <option value="50" th:selected="${size == 50}">50 / sayfa</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-sm btn-soft">
+                            <i class="bi bi-funnel"></i> Filtrele
+                        </button>
+                    </form>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table app-table align-middle mb-0">
+                        <thead>
+                        <tr>
+                            <th>Tarih</th>
+                            <th>İşlem No</th>
+                            <th>Tür</th>
+                            <th>Karşı taraf / Açıklama</th>
+                            <th class="text-end">Tutar</th>
+                            <th class="text-end">İşlem Sonrası Bakiye</th>
+                            <th>Durum</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="tx : ${transactions.content}">
+                            <td class="text-nowrap" th:text="${#temporals.format(tx.createdAt, 'dd MMM yyyy, HH:mm')}">01 Oca 2027</td>
+                            <td><code class="ref-code" th:text="${tx.referenceNo}">TRX-...</code></td>
+                            <td>
+                                <span class="type-pill">
+                                    <i class="bi"
+                                       th:classappend="${tx.type.name() == 'DEPOSIT' ? ' bi-arrow-down-left' : (tx.type.name() == 'WITHDRAW' ? ' bi-arrow-up-right' : ' bi-send')}"></i>
+                                    <span th:text="${tx.typeLabel}">Para Yatırma</span>
+                                </span>
+                            </td>
+                            <td>
+                                <span class="cell-strong" th:text="${tx.counterparty}">Nakit yatırma</span>
+                                <small class="cell-sub" th:text="${tx.description}">Açıklama</small>
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <span th:if="${tx.direction == 'IN'}" class="amount amount-in" th:text="|+${@money.format(tx.amount)}|">+₺0,00</span>
+                                <span th:if="${tx.direction == 'OUT'}" class="amount amount-out" th:text="|−${@money.format(tx.amount)}|">−₺0,00</span>
+                                <span th:if="${tx.direction == null}" class="amount" th:text="${@money.format(tx.amount)}">₺0,00</span>
+                            </td>
+                            <td class="text-end text-nowrap" th:text="${tx.balanceAfter != null ? @money.format(tx.balanceAfter) : '—'}">₺0,00</td>
+                            <td><span class="badge-soft badge-success" th:text="${tx.statusLabel}">Başarılı</span></td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(transactions.content)}">
+                            <td colspan="7">
+                                <div class="empty-state">
+                                    <i class="bi bi-receipt"></i>
+                                    <strong>Kayıt bulunamadı</strong>
+                                    <span>Seçtiğiniz filtrelere uygun bir işlem yok.</span>
+                                </div>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div th:replace="~{fragments/pagination :: pagination(${transactions}, '/customer/transactions', ${size}, '', ${selectedType != null ? selectedType.name() : ''})}"></div>
+            </section>
+        </main>
+
+        <footer class="app-footer">
+            <span>PatikaBank · Spring Boot ATM projesi</span>
+            <span>© 2027</span>
+        </footer>
+    </div>
+</div>
+<div th:replace="~{fragments/scripts :: scripts}"></div>
+</body>
+</html>

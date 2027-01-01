@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<body>
+<nav th:fragment="pagination(page, basePath, size, query, type)" class="pagination-wrapper"
+     th:if="${page.totalPages > 1}" aria-label="Sayfalama">
+    <span class="pagination-summary"
+          th:text="|Toplam ${page.totalElements} kayıt · Sayfa ${page.number + 1} / ${page.totalPages}|">Toplam 0 kayıt</span>
+    <ul class="pagination app-pagination mb-0">
+        <li class="page-item" th:classappend="${page.first} ? ' disabled' : ''">
+            <a class="page-link" th:attr="href=${@pages.url(basePath, 0, size, query, type)}" aria-label="İlk sayfa">
+                <i class="bi bi-chevron-double-left"></i>
+            </a>
+        </li>
+        <li class="page-item" th:classappend="${page.first} ? ' disabled' : ''">
+            <a class="page-link" th:attr="href=${@pages.url(basePath, page.number - 1, size, query, type)}" aria-label="Önceki sayfa">
+                <i class="bi bi-chevron-left"></i>
+            </a>
+        </li>
+        <li class="page-item" th:each="i : ${@pages.window(page)}"
+            th:classappend="${i == page.number} ? ' active' : ''">
+            <a class="page-link" th:text="${i + 1}"
+               th:attr="href=${@pages.url(basePath, i, size, query, type)}">1</a>
+        </li>
+        <li class="page-item" th:classappend="${page.last} ? ' disabled' : ''">
+            <a class="page-link" th:attr="href=${@pages.url(basePath, page.number + 1, size, query, type)}" aria-label="Sonraki sayfa">
+                <i class="bi bi-chevron-right"></i>
+            </a>
+        </li>
+        <li class="page-item" th:classappend="${page.last} ? ' disabled' : ''">
+            <a class="page-link" th:attr="href=${@pages.url(basePath, page.totalPages - 1, size, query, type)}" aria-label="Son sayfa">
+                <i class="bi bi-chevron-double-right"></i>
+            </a>
+        </li>
+    </ul>
+</nav>
+</body>
+</html>

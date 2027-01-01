@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head(${pageTitle})}"></head>
+<body class="app-body">
+<div class="app-shell">
+    <aside th:replace="~{fragments/sidebar :: sidebar('customer', 'transfer')}"></aside>
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <div class="app-main">
+        <header th:replace="~{fragments/topbar :: topbar(${currentUserDisplayName}, 'Müşteri', 'customer')}"></header>
+
+        <main class="app-content">
+            <div th:replace="~{fragments/flash :: flash}"></div>
+
+            <div class="row g-4">
+                <div class="col-lg-7">
+                    <section class="panel panel-form">
+                        <div class="panel-header">
+                            <div>
+                                <span class="eyebrow">Havale</span>
+                                <h3>Başka bir hesaba para gönderin</h3>
+                                <p>Alıcının kullanıcı adını ve göndermek istediğiniz tutarı girin.</p>
+                            </div>
+                        </div>
+
+                        <div class="balance-inline">
+                            <span>Kullanılabilir bakiye</span>
+                            <strong th:text="${@money.format(balance)}">₺14.500,00</strong>
+                        </div>
+
+                        <form th:action="@{/customer/transfer}" th:object="${form}" method="post" data-submit-once>
+                            <div class="mb-3">
+                                <label class="form-label" for="targetUsername">Alıcı kullanıcı adı</label>
+                                <div class="input-icon">
+                                    <i class="bi bi-person"></i>
+                                    <input type="text" class="form-control" id="targetUsername" th:field="*{targetUsername}"
+                                           th:errorclass="is-invalid" placeholder="Örn. mehmet" maxlength="50"
+                                           autocomplete="off" required>
+                                </div>
+                                <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('targetUsername')}" th:errors="*{targetUsername}">Hata</div>
+                                <div class="form-text">Kendi hesabınıza havale gönderemezsiniz.</div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label" for="amount">Tutar</label>
+                                <div class="input-icon input-money">
+                                    <i class="bi bi-currency-exchange"></i>
+                                    <input type="number" class="form-control form-control-lg" id="amount"
+                                           th:field="*{amount}" th:errorclass="is-invalid"
+                                           step="0.01" min="0.01" placeholder="0,00" inputmode="decimal" required>
+                                </div>
+                                <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('amount')}" th:errors="*{amount}">Hata</div>
+                                <div class="quick-amounts">
+                                    <button type="button" class="quick-amount" data-amount="100">100 ₺</button>
+                                    <button type="button" class="quick-amount" data-amount="500">500 ₺</button>
+                                    <button type="button" class="quick-amount" data-amount="1000">1.000 ₺</button>
+                                    <button type="button" class="quick-amount" data-amount="2500">2.500 ₺</button>
+                                </div>
+                            </div>
+
+                            <div class="mb-4">
+                                <label class="form-label" for="description">Açıklama <span class="optional">(isteğe bağlı)</span></label>
+                                <div class="input-icon">
+                                    <i class="bi bi-chat-left-text"></i>
+                                    <input type="text" class="form-control" id="description" th:field="*{description}"
+                                           th:errorclass="is-invalid" placeholder="Örn. kira paylaşımı" maxlength="200">
+                                </div>
+                                <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('description')}" th:errors="*{description}">Hata</div>
+                            </div>
+
+                            <button type="submit" class="btn btn-brand btn-lg w-100">
+                                <i class="bi bi-send"></i> Havale Gönder
+                            </button>
+                        </form>
+                    </section>
+                </div>
+
+                <div class="col-lg-5">
+                    <section class="panel side-info">
+                        <h3>Havale kuralları</h3>
+                        <ol class="step-list">
+                            <li>
+                                <span class="step-no">1</span>
+                                <div><strong>Alıcı doğru mu?</strong><p>Kullanıcı adı büyük/küçük harf duyarsızdır.</p></div>
+                            </li>
+                            <li>
+                                <span class="step-no">2</span>
+                                <div><strong>Çift taraflı kayıt</strong><p>Tutar gönderenin hesabından düşer, alıcının hesabına eklenir.</p></div>
+                            </li>
+                            <li>
+                                <span class="step-no">3</span>
+                                <div><strong>Tek işlem numarası</strong><p>Havale her iki müşterinin işlem geçmişinde görünür.</p></div>
+                            </li>
+                        </ol>
+                        <div class="info-callout">
+                            <i class="bi bi-people"></i>
+                            <span>Demo müşterileri: <strong>mehmet</strong> ve <strong>zeynep</strong> hesaplarına havale deneyebilirsiniz.</span>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </main>
+
+        <footer class="app-footer">
+            <span>PatikaBank · Spring Boot ATM projesi</span>
+            <span>© 2027</span>
+        </footer>
+    </div>
+</div>
+<div th:replace="~{fragments/scripts :: scripts}"></div>
+</body>
+</html>

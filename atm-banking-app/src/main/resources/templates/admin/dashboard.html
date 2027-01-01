@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head(${pageTitle})}"></head>
+<body class="app-body">
+<div class="app-shell">
+    <aside th:replace="~{fragments/sidebar :: sidebar('admin', 'dashboard')}"></aside>
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <div class="app-main">
+        <header th:replace="~{fragments/topbar :: topbar(${currentUserDisplayName}, 'Banka Yöneticisi', 'admin')}"></header>
+
+        <main class="app-content">
+            <div th:replace="~{fragments/flash :: flash}"></div>
+
+            <section class="page-intro">
+                <div>
+                    <span class="eyebrow">Genel Bakış</span>
+                    <h2>Bankanın bugünkü durumu</h2>
+                    <p th:text="|${todayLabel} · Tüm müşteri ve işlem verileri canlı olarak veritabanından okunur.|">01 Ocak 2027</p>
+                </div>
+                <div class="page-intro-actions">
+                    <a th:href="@{/admin/export/customers.csv}" class="btn btn-soft">
+                        <i class="bi bi-filetype-csv"></i> Müşterileri CSV İndir
+                    </a>
+                    <a th:href="@{/admin/customers}" class="btn btn-brand">
+                        <i class="bi bi-people"></i> Müşteriler
+                    </a>
+                </div>
+            </section>
+
+            <div class="row g-3">
+                <div class="col-sm-6 col-xl-3">
+                    <div class="stat-card">
+                        <span class="stat-icon stat-icon-blue"><i class="bi bi-people"></i></span>
+                        <div class="stat-body">
+                            <span class="stat-label">Toplam Müşteri</span>
+                            <strong class="stat-value" th:text="${dashboard.customerCount}">3</strong>
+                            <small class="stat-note">Kayıtlı müşteri sayısı</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-xl-3">
+                    <div class="stat-card">
+                        <span class="stat-icon stat-icon-green"><i class="bi bi-wallet2"></i></span>
+                        <div class="stat-body">
+                            <span class="stat-label">Toplam Bakiye</span>
+                            <strong class="stat-value" th:text="${@money.format(dashboard.totalBalance)}">₺64.450,50</strong>
+                            <small class="stat-note">Tüm hesapların toplamı</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-xl-3">
+                    <div class="stat-card">
+                        <span class="stat-icon stat-icon-amber"><i class="bi bi-box-arrow-in-right"></i></span>
+                        <div class="stat-body">
+                            <span class="stat-label">Bugün Giren Müşteri</span>
+                            <strong class="stat-value" th:text="${dashboard.todayLoginCount}">2</strong>
+                            <small class="stat-note">00:00'dan itibaren başarılı giriş</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-xl-3">
+                    <div class="stat-card">
+                        <span class="stat-icon stat-icon-purple"><i class="bi bi-graph-up-arrow"></i></span>
+                        <div class="stat-body">
+                            <span class="stat-label">Bugünkü İşlem Hacmi</span>
+                            <strong class="stat-value" th:text="${@money.format(dashboard.todayVolume)}">₺0,00</strong>
+                            <small class="stat-note" th:text="|${dashboard.todayTransactionCount} başarılı işlem|">0 işlem</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-4 mt-1">
+                <div class="col-xl-7">
+                    <section class="panel h-100">
+                        <div class="panel-header">
+                            <div>
+                                <h3>Son 7 Gün İşlem Hacmi</h3>
+                                <p>Günlük toplam işlem tutarları</p>
+                            </div>
+                            <span class="badge-soft badge-info">Stream API</span>
+                        </div>
+                        <div class="chart-bars">
+                            <div class="chart-col" th:each="day : ${dashboard.weeklySeries}">
+                                <span class="chart-value" th:text="${@money.format(day.amount)}">₺0,00</span>
+                                <div class="chart-bar-wrap">
+                                    <div class="chart-bar"
+                                         th:classappend="${day.transactionCount == 0} ? ' chart-bar-empty' : ''"
+                                         th:style="|height: ${day.barPercent > 0 ? day.barPercent : 3}%|"
+                                         th:title="|${#temporals.format(day.date, 'dd MMMM')} · ${@money.format(day.amount)} · ${day.transactionCount} işlem|"></div>
+                                </div>
+                                <span class="chart-label" th:text="${#temporals.format(day.date, 'dd MMM')}">01 Oca</span>
+                                <span class="chart-count" th:text="|${day.transactionCount} işlem|">0 işlem</span>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+
+                <div class="col-xl-5">
+                    <section class="panel h-100">
+                        <div class="panel-header">
+                            <div>
+                                <h3>Bugün Sisteme Girenler</h3>
+                                <p>Başarılı müşteri girişleri</p>
+                            </div>
+                            <a th:href="@{/admin/logins}" class="btn btn-sm btn-soft">Tümü <i class="bi bi-arrow-right"></i></a>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table app-table align-middle mb-0">
+                                <thead>
+                                <tr>
+                                    <th>Saat</th>
+                                    <th>Müşteri</th>
+                                    <th>IP</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr th:each="login : ${dashboard.todayLogins}">
+                                    <td class="text-nowrap">
+                                        <span class="time-chip" th:text="${#temporals.format(login.occurredAt, 'HH:mm')}">09:15</span>
+                                    </td>
+                                    <td>
+                                        <a class="table-link" th:href="@{/admin/customers/{id}(id=${login.customerId})}">
+                                            <strong th:text="${login.fullName}">Ayşe Yılmaz</strong>
+                                            <small th:text="|@${login.username}|">@ayse</small>
+                                        </a>
+                                    </td>
+                                    <td><span class="ip-chip" th:text="${login.ipAddress}">127.0.0.1</span></td>
+                                </tr>
+                                <tr th:if="${#lists.isEmpty(dashboard.todayLogins)}">
+                                    <td colspan="3">
+                                        <div class="empty-state">
+                                            <i class="bi bi-box-arrow-in-right"></i>
+                                            <strong>Bugün giriş yok</strong>
+                                            <span>Müşteriler giriş yaptığında burada görünür.</span>
+                                        </div>
+                                    </td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+                </div>
+            </div>
+
+            <div class="row g-4 mt-1">
+                <div class="col-xl-5">
+                    <section class="panel h-100">
+                        <div class="panel-header">
+                            <div>
+                                <h3>En Yüksek Bakiyeli Müşteriler</h3>
+                                <p>Bakiye sırasına göre ilk 5</p>
+                            </div>
+                        </div>
+                        <ol class="rank-list">
+                            <li th:each="c, stat : ${dashboard.topCustomers}">
+                                <span class="rank-no" th:text="${stat.count}">1</span>
+                                <span class="mini-avatar" th:text="${#strings.substring(c.fullName, 0, 1)}">A</span>
+                                <div class="rank-info">
+                                    <a th:href="@{/admin/customers/{id}(id=${c.id})}" th:text="${c.fullName}">Ayşe Yılmaz</a>
+                                    <small th:text="|@${c.username} · ${c.email}|">@ayse</small>
+                                </div>
+                                <strong class="rank-value" th:text="${@money.format(c.balance)}">₺14.500,00</strong>
+                            </li>
+                            <li th:if="${#lists.isEmpty(dashboard.topCustomers)}">
+                                <div class="empty-state">
+                                    <i class="bi bi-people"></i>
+                                    <strong>Henüz müşteri yok</strong>
+                                </div>
+                            </li>
+                        </ol>
+                    </section>
+                </div>
+
+                <div class="col-xl-7">
+                    <section class="panel h-100">
+                        <div class="panel-header">
+                            <div>
+                                <h3>Son İşlemler</h3>
+                                <p>Tüm hesaplardaki en yeni hareketler</p>
+                            </div>
+                            <a th:href="@{/admin/export/transactions.csv}" class="btn btn-sm btn-soft">
+                                <i class="bi bi-filetype-csv"></i> CSV
+                            </a>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table app-table align-middle mb-0">
+                                <thead>
+                                <tr>
+                                    <th>Tarih</th>
+                                    <th>Tür</th>
+                                    <th>Müşteri</th>
+                                    <th class="text-end">Tutar</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr th:each="tx : ${dashboard.recentTransactions}">
+                                    <td class="text-nowrap" th:text="${#temporals.format(tx.createdAt, 'dd MMM, HH:mm')}">01 Oca, 16:00</td>
+                                    <td>
+                                        <span class="type-pill">
+                                            <i class="bi"
+                                               th:classappend="${tx.type.name() == 'DEPOSIT' ? ' bi-arrow-down-left' : (tx.type.name() == 'WITHDRAW' ? ' bi-arrow-up-right' : ' bi-send')}"></i>
+                                            <span th:text="${tx.typeLabel}">Para Yatırma</span>
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span class="cell-strong" th:text="${tx.sourceName}">Ayşe Yılmaz</span>
+                                        <small class="cell-sub" th:if="${tx.type.name() == 'TRANSFER'}"
+                                               th:text="|→ ${tx.targetName}|">→ Mehmet Demir</small>
+                                        <small class="cell-sub" th:unless="${tx.type.name() == 'TRANSFER'}"
+                                               th:text="${tx.description}">Açıklama</small>
+                                    </td>
+                                    <td class="text-end text-nowrap">
+                                        <span class="amount" th:text="${@money.format(tx.amount)}">₺0,00</span>
+                                    </td>
+                                </tr>
+                                <tr th:if="${#lists.isEmpty(dashboard.recentTransactions)}">
+                                    <td colspan="4">
+                                        <div class="empty-state">
+                                            <i class="bi bi-inbox"></i>
+                                            <strong>Henüz işlem yok</strong>
+                                        </div>
+                                    </td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </main>
+
+        <footer class="app-footer">
+            <span>PatikaBank · Spring Boot ATM projesi</span>
+            <span>© 2027</span>
+        </footer>
+    </div>
+</div>
+<div th:replace="~{fragments/scripts :: scripts}"></div>
+</body>
+</html>

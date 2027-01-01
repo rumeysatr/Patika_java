@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head(${pageTitle})}"></head>
+<body class="app-body">
+<div class="app-shell">
+    <aside th:replace="~{fragments/sidebar :: sidebar('admin', 'customers')}"></aside>
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <div class="app-main">
+        <header th:replace="~{fragments/topbar :: topbar(${currentUserDisplayName}, 'Banka Yöneticisi', 'admin')}"></header>
+
+        <main class="app-content">
+            <div th:replace="~{fragments/flash :: flash}"></div>
+
+            <section class="page-intro">
+                <div>
+                    <span class="eyebrow">Müşteri Yönetimi</span>
+                    <h2>Müşteriler</h2>
+                    <p>Kayıtlı müşterilerin bakiyeleri, durumları ve son giriş bilgileri tek tabloda.</p>
+                </div>
+                <div class="page-intro-actions">
+                    <a th:href="@{/admin/export/customers.csv}" class="btn btn-soft">
+                        <i class="bi bi-filetype-csv"></i> CSV İndir
+                    </a>
+                </div>
+            </section>
+
+            <section class="panel">
+                <div class="panel-header panel-header-wrap">
+                    <div>
+                        <h3>Müşteri Listesi</h3>
+                        <p th:text="|Toplam ${customers.totalElements} müşteri · INNER JOIN ile admin tablosuna bağlı|">Toplam 0 müşteri</p>
+                    </div>
+                    <form th:action="@{/admin/customers}" method="get" class="filter-bar">
+                        <input type="hidden" name="size" th:value="${size}">
+                        <div class="filter-field filter-search">
+                            <label class="visually-hidden" for="query">Müşteri ara</label>
+                            <i class="bi bi-search"></i>
+                            <input type="search" id="query" name="query" class="form-control form-control-sm"
+                                   placeholder="Ad, kullanıcı adı veya e-posta" th:value="${query}">
+                        </div>
+                        <button type="submit" class="btn btn-sm btn-brand">Ara</button>
+                        <a th:if="${query != null and !query.isEmpty()}" th:href="@{/admin/customers(size=${size})}"
+                           class="btn btn-sm btn-soft" title="Aramayı temizle">
+                            <i class="bi bi-x-lg"></i>
+                        </a>
+                    </form>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table app-table align-middle mb-0">
+                        <thead>
+                        <tr>
+                            <th>Müşteri</th>
+                            <th>E-posta</th>
+                            <th class="text-end">Bakiye</th>
+                            <th>Durum</th>
+                            <th>Son Giriş</th>
+                            <th>Kayıt</th>
+                            <th class="text-end">İşlemler</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="c : ${customers.content}">
+                            <td>
+                                <div class="customer-cell">
+                                    <span class="mini-avatar" th:text="${#strings.substring(c.fullName, 0, 1)}">A</span>
+                                    <div>
+                                        <strong th:text="${c.fullName}">Ayşe Yılmaz</strong>
+                                        <small th:text="|@${c.username} · #${c.id}|">@ayse</small>
+                                    </div>
+                                </div>
+                            </td>
+                            <td th:text="${c.email}">ayse@example.com</td>
+                            <td class="text-end text-nowrap"><strong th:text="${@money.format(c.balance)}">₺14.500,00</strong></td>
+                            <td>
+                                <span class="badge-soft"
+                                      th:classappend="${c.status.name() == 'ACTIVE'} ? ' badge-success' : ' badge-danger'"
+                                      th:text="${c.statusLabel}">Aktif</span>
+                                <small class="cell-sub d-block" th:if="${c.status.name() == 'BLOCKED'}"
+                                       th:text="|${c.failedLoginAttempts} hatalı deneme|">3 hatalı deneme</small>
+                            </td>
+                            <td class="text-nowrap"
+                                th:text="${c.lastLoginAt != null ? #temporals.format(c.lastLoginAt, 'dd MMM yyyy, HH:mm') : 'Hiç giriş yapmadı'}">01 Oca 2027</td>
+                            <td class="text-nowrap" th:text="${#temporals.format(c.createdAt, 'dd MMM yyyy')}">01 Oca 2027</td>
+                            <td class="text-end text-nowrap">
+                                <a th:href="@{/admin/customers/{id}(id=${c.id})}" class="btn btn-sm btn-soft">
+                                    <i class="bi bi-eye"></i> Detay
+                                </a>
+                                <form th:if="${c.status.name() == 'BLOCKED'}"
+                                      th:action="@{/admin/customers/{id}/unlock(id=${c.id})}" method="post"
+                                      class="d-inline" data-confirm="Bu müşterinin blokesini kaldırmak istediğinize emin misiniz?">
+                                    <button type="submit" class="btn btn-sm btn-soft-warning">
+                                        <i class="bi bi-unlock"></i> Aç
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(customers.content)}">
+                            <td colspan="7">
+                                <div class="empty-state">
+                                    <i class="bi bi-search"></i>
+                                    <strong>Müşteri bulunamadı</strong>
+                                    <span>Arama kriterlerinizi değiştirip tekrar deneyin.</span>
+                                </div>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="table-foot">
+                    <form th:action="@{/admin/customers}" method="get" class="size-form">
+                        <input type="hidden" name="query" th:value="${query}">
+                        <label for="size" class="form-label mb-0">Sayfa boyutu</label>
+                        <select id="size" name="size" class="form-select form-select-sm auto-submit-select">
+                            <option value="5" th:selected="${size == 5}">5</option>
+                            <option value="10" th:selected="${size == 10}">10</option>
+                            <option value="20" th:selected="${size == 20}">20</option>
+                            <option value="50" th:selected="${size == 50}">50</option>
+                        </select>
+                    </form>
+                    <div th:replace="~{fragments/pagination :: pagination(${customers}, '/admin/customers', ${size}, ${query != null ? query : ''}, '')}"></div>
+                </div>
+            </section>
+        </main>
+
+        <footer class="app-footer">
+            <span>PatikaBank · Spring Boot ATM projesi</span>
+            <span>© 2027</span>
+        </footer>
+    </div>
+</div>
+<div th:replace="~{fragments/scripts :: scripts}"></div>
+</body>
+</html>

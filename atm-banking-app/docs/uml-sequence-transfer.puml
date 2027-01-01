@@ -1,0 +1,52 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 11
+skinparam sequenceParticipantPadding 18
+autonumber
+
+title PatikaBank — Sequence Diagram: Money Transfer (Havale)
+
+actor "Customer" as User
+participant "CustomerController" as Controller
+participant "BankingService\n(Facade)" as Banking
+participant "TransactionStrategy\nFactory" as Factory
+participant "TransferStrategy" as Transfer
+database "Customer\nRepository" as CustomerRepo
+database "AccountTransaction\nRepository" as TxRepo
+participant "AuditService" as Audit
+participant "Application\nEventPublisher" as Events
+participant "FilePersistence\nListener" as Listener
+database "data/transactions.csv" as CSV
+
+User -> Controller : POST /customer/transfer\n(targetUsername, amount, description)
+Controller -> Banking : transfer(TransactionCommand)
+activate Banking
+Banking -> Factory : get(TransactionType.TRANSFER)
+Factory --> Banking : TransferStrategy
+Banking -> Transfer : execute(command)
+activate Transfer
+Transfer -> Transfer : validate(amount, targetUsername)
+Transfer -> CustomerRepo : findUsernameById(sourceId)
+CustomerRepo --> Transfer : source username
+Transfer -> CustomerRepo : findIdByUsername(target)
+CustomerRepo --> Transfer : target id
+Transfer -> CustomerRepo : lock both customers\n(PESSIMISTIC_WRITE, ordered by id)
+CustomerRepo --> Transfer : source + target
+Transfer -> Transfer : ensureActive(source)\ncheck target active\ncheck sufficient balance
+Transfer -> CustomerRepo : save(source, target)\nbalance -amount / +amount
+Transfer -> TxRepo : save(AccountTransaction\nTRANSFER, sourceAfter, targetAfter)
+TxRepo --> Transfer : transaction with reference
+Transfer --> Banking : TransactionResult
+deactivate Transfer
+Banking -> Audit : recordTransactionSuccess(...)
+Audit -> Audit : save AuditEvent\n+ logs/audit.log
+Banking -> Events : publish(TransactionCompletedEvent)
+deactivate Banking
+Events --> Listener : AFTER_COMMIT
+Listener -> CSV : append CSV line
+Banking --> Controller : TransactionResult
+Controller --> User : redirect /customer/dashboard\n+ success flash message
+@enduml

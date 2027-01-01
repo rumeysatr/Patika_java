@@ -1,0 +1,132 @@
+@startuml
+!pragma layout smetana
+skinparam backgroundColor #FFFFFF
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam roundcorner 6
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 11
+skinparam classFontStyle bold
+skinparam packageStyle rectangle
+skinparam linetype ortho
+skinparam nodesep 26
+skinparam ranksep 30
+
+title PatikaBank — UML Class Diagram: Service Layer & Design Patterns
+
+package "service.transaction" #EEF7F2 {
+    interface TransactionStrategy {
+        + type() : TransactionType
+        + execute(command : TransactionCommand) : TransactionResult
+    }
+
+    abstract class AbstractTransactionStrategy {
+        - type : TransactionType
+        # customerRepository : CustomerRepository
+        # transactionRepository : AccountTransactionRepository
+        # referenceGenerator : ReferenceGenerator
+        + execute(command) : TransactionResult
+        # validate(command) : void
+        # apply(command) : TransactionResult
+        # lockCustomer(customerId) : Customer
+        # ensureActive(customer) : void
+        # saveTransaction(...) : AccountTransaction
+    }
+
+    class DepositStrategy
+    class WithdrawStrategy
+    class TransferStrategy
+
+    class TransactionStrategyFactory {
+        - strategies : Map<TransactionType, TransactionStrategy>
+        + get(type : TransactionType) : TransactionStrategy
+    }
+
+    class ReferenceGenerator {
+        + next() : String
+    }
+
+    TransactionStrategy <|.. AbstractTransactionStrategy
+    AbstractTransactionStrategy <|-- DepositStrategy
+    AbstractTransactionStrategy <|-- WithdrawStrategy
+    AbstractTransactionStrategy <|-- TransferStrategy
+    TransactionStrategyFactory o-- "3" TransactionStrategy
+    AbstractTransactionStrategy --> ReferenceGenerator
+}
+
+package "service" #FFF9EC {
+    class BankingService {
+        - strategyFactory : TransactionStrategyFactory
+        - auditService : AuditService
+        + deposit(command) : TransactionResult
+        + withdraw(command) : TransactionResult
+        + transfer(command) : TransactionResult
+        - execute(type, command) : TransactionResult
+    }
+
+    class AuthService {
+        + MAX_LOGIN_ATTEMPTS : int = 3
+        + register(command, ip) : Customer
+        + recordFailedLogin(username, ip) : LoginOutcome
+        + recordSuccessfulLogin(username, ip) : void
+    }
+
+    class AuditService {
+        + recordTransactionSuccess(...) : AuditEvent
+        + recordTransactionFailure(...) : AuditEvent
+        + recordLoginSuccess(...) : AuditEvent
+        + findAudits(type, pageable) : Page<AuditView>
+        + findTodayCustomerLogins(pageable) : Page<LoginEventView>
+    }
+
+    class CustomerService {
+        + findCustomerViews(adminId, query, pageable) : Page<CustomerSummary>
+        + unlockCustomer(customerId, adminUsername, ip) : void
+        + exportRecords(adminId) : List<CustomerFileRecord>
+    }
+
+    class TransactionQueryService {
+        + findForCustomer(customerId, type, pageable) : Page<TransactionView>
+        + exportRecords() : List<TransactionFileRecord>
+    }
+
+    class DashboardService {
+        + customerDashboard(customerId) : CustomerDashboard
+        + adminDashboard(adminId) : AdminDashboard
+    }
+
+    class ViewMapper {
+        + toTransactionView(transaction, viewerId) : TransactionView
+        + toCustomerDetail(customer, count) : CustomerDetail
+        + toAuditView(event) : AuditView
+    }
+
+    interface FileStorageService {
+        + appendCustomerRecord(record) : void
+        + appendTransactionRecord(record) : void
+        + writeCustomersCsv(writer, records) : void
+        + writeTransactionsCsv(writer, records) : void
+    }
+
+    class CsvFileStorageService
+    class FilePersistenceListener
+    class CustomerRegisteredEvent
+    class TransactionCompletedEvent
+}
+
+BankingService --> TransactionStrategyFactory
+BankingService --> AuditService
+BankingService ..> TransactionCompletedEvent
+AuthService --> AuditService
+AuthService ..> CustomerRegisteredEvent
+AuditService --> ViewMapper
+CustomerService --> AuditService
+CustomerService --> ViewMapper
+TransactionQueryService --> ViewMapper
+DashboardService --> AuditService
+DashboardService --> ViewMapper
+CsvFileStorageService ..|> FileStorageService
+FilePersistenceListener --> FileStorageService
+FilePersistenceListener ..> CustomerRegisteredEvent
+FilePersistenceListener ..> TransactionCompletedEvent
+@enduml
