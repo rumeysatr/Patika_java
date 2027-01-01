@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Giriş Yap')}"></head>
+<body class="auth-body">
+<div class="auth-shell">
+    <section class="auth-hero">
+        <a class="brand-link brand-link-light" th:href="@{/login}">
+            <span class="brand-mark"><i class="bi bi-people-fill"></i></span>
+            <span class="brand-text">Patika<span>HR</span></span>
+        </a>
+
+        <div class="auth-hero-content">
+            <span class="eyebrow eyebrow-light">İnsan kaynakları yönetimi</span>
+            <h1>Ekibinizi ve izinleri<br><em>tek ekranda</em> yönetin.</h1>
+            <p>Çalışan bilgileri, maaş raporları ve izin süreçleri; rol tabanlı erişim ve denetim kayıtlarıyla birlikte.</p>
+
+            <ul class="auth-features">
+                <li>
+                    <span class="feature-icon"><i class="bi bi-shield-lock"></i></span>
+                    <div>
+                        <strong>Rol tabanlı erişim</strong>
+                        <small>İnsan kaynakları tüm çalışanları görür; çalışan yalnızca kendi bilgisini.</small>
+                    </div>
+                </li>
+                <li>
+                    <span class="feature-icon"><i class="bi bi-cash-coin"></i></span>
+                    <div>
+                        <strong>Maaş ve izin takibi</strong>
+                        <small>Departman bazlı maaş özetleri, izin talepleri ve onay süreçleri.</small>
+                    </div>
+                </li>
+                <li>
+                    <span class="feature-icon"><i class="bi bi-journal-check"></i></span>
+                    <div>
+                        <strong>Uçtan uca denetim</strong>
+                        <small>Her işlem veritabanına ve log dosyasına kaydedilir.</small>
+                    </div>
+                </li>
+            </ul>
+        </div>
+
+        <div class="auth-hero-footer">Spring Boot 3.5 · Thymeleaf · H2 / PostgreSQL</div>
+    </section>
+
+    <section class="auth-panel">
+        <div class="auth-card">
+            <div class="auth-card-head">
+                <span class="eyebrow">Çalışan &amp; İK Girişi</span>
+                <h2>Tekrar hoş geldiniz</h2>
+                <p class="auth-subtitle">Devam etmek için hesabınıza giriş yapın.</p>
+            </div>
+
+            <div th:if="${success}" class="alert alert-success app-alert" role="status">
+                <i class="bi bi-check-circle-fill"></i>
+                <span th:text="${success}">Hesabınız oluşturuldu.</span>
+            </div>
+
+            <div th:if="${param.logout != null}" class="alert alert-success app-alert" role="status">
+                <i class="bi bi-box-arrow-right"></i>
+                <span>Güvenli çıkış yapıldı. Tekrar görüşmek üzere.</span>
+            </div>
+
+            <div th:if="${param.locked != null}" class="alert alert-danger app-alert" role="alert">
+                <i class="bi bi-lock-fill"></i>
+                <div>
+                    <strong>Hesabınız bloke edildi.</strong>
+                    <p class="mb-0">3 hatalı giriş denemesi nedeniyle hesabınız kapatıldı. İnsan kaynakları ile iletişime geçin.</p>
+                </div>
+            </div>
+
+            <div th:if="${param.disabled != null}" class="alert alert-danger app-alert" role="alert">
+                <i class="bi bi-slash-circle-fill"></i>
+                <span>Hesabınız devre dışı bırakılmış.</span>
+            </div>
+
+            <div th:if="${param.error != null}" class="alert alert-danger app-alert" role="alert">
+                <i class="bi bi-exclamation-octagon-fill"></i>
+                <div>
+                    <strong>Giriş başarısız.</strong>
+                    <span th:if="${param.remaining != null}"
+                          th:text="|Kalan deneme hakkı: ${param.remaining[0]}.|">Kalan deneme hakkı: 2.</span>
+                    <span th:unless="${param.remaining != null}">Kullanıcı adı veya şifre hatalı.</span>
+                </div>
+            </div>
+
+            <form th:action="@{/login}" method="post" data-submit-once>
+                <div class="mb-3">
+                    <label class="form-label" for="username">Kullanıcı adı</label>
+                    <div class="input-icon">
+                        <i class="bi bi-person"></i>
+                        <input type="text" class="form-control form-control-lg" id="username" name="username"
+                               placeholder="Kullanıcı adınız" autocomplete="username" required autofocus>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label" for="password">Şifre</label>
+                    <div class="input-icon input-icon-action">
+                        <i class="bi bi-key"></i>
+                        <input type="password" class="form-control form-control-lg" id="password" name="password"
+                               placeholder="••••••••" autocomplete="current-password" required>
+                        <button type="button" class="password-toggle" data-target="#password" aria-label="Şifreyi göster">
+                            <i class="bi bi-eye"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-brand btn-lg w-100">
+                    <i class="bi bi-box-arrow-in-right"></i> Giriş Yap
+                </button>
+            </form>
+
+            <div class="auth-switch">
+                Hesabınız yok mu?
+                <a th:href="@{/register}">Çalışan kaydı oluşturun</a>
+            </div>
+
+            <div class="demo-box">
+                <div class="demo-title"><i class="bi bi-info-circle"></i> Demo hesapları (tıklayarak doldurun)</div>
+                <div class="demo-grid">
+                    <button type="button" class="demo-cred" data-demo-username="admin" data-demo-password="Admin123!">
+                        <span>İnsan Kaynakları</span>
+                        <code>admin / Admin123!</code>
+                    </button>
+                    <button type="button" class="demo-cred" data-demo-username="elif" data-demo-password="Employee123!">
+                        <span>Çalışan</span>
+                        <code>elif / Employee123!</code>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>
+<div th:replace="~{fragments/scripts :: scripts}"></div>
+</body>
+</html>

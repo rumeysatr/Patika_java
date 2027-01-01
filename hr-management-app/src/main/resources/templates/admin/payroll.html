@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head(${pageTitle})}"></head>
+<body class="app-body">
+<div class="app-shell">
+    <aside th:replace="~{fragments/sidebar :: sidebar('admin', 'payroll')}"></aside>
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <div class="app-main">
+        <header th:replace="~{fragments/topbar :: topbar(${currentUserDisplayName}, 'İnsan Kaynakları', 'admin')}"></header>
+
+        <main class="app-content">
+            <div th:replace="~{fragments/flash :: flash}"></div>
+
+            <section class="page-intro">
+                <div>
+                    <span class="eyebrow">Maaş Yönetimi</span>
+                    <h2>Maaş Raporu</h2>
+                    <p>Çalışan maaşları, departman dağılımı ve toplam maliyet.</p>
+                </div>
+                <div class="page-intro-actions">
+                    <a th:href="@{/admin/export/employees.csv}" class="btn btn-soft">
+                        <i class="bi bi-filetype-csv"></i> Çalışanları CSV İndir
+                    </a>
+                </div>
+            </section>
+
+            <div class="row g-3">
+                <div class="col-sm-6 col-xl-3">
+                    <div class="stat-card">
+                        <span class="stat-icon stat-icon-green"><i class="bi bi-cash-stack"></i></span>
+                        <div class="stat-body">
+                            <span class="stat-label">Aylık Toplam Maaş</span>
+                            <strong class="stat-value" th:text="${@money.format(payroll.totalMonthlyPayroll)}">₺265.000,00</strong>
+                            <small class="stat-note" th:text="|Yıllık tahmini ${@money.format(payroll.annualPayrollEstimate)}|">Yıllık tahmini ₺3.180.000,00</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-xl-3">
+                    <div class="stat-card">
+                        <span class="stat-icon stat-icon-violet"><i class="bi bi-bar-chart"></i></span>
+                        <div class="stat-body">
+                            <span class="stat-label">Ortalama Maaş</span>
+                            <strong class="stat-value" th:text="${@money.format(payroll.averageSalary)}">₺53.000,00</strong>
+                            <small class="stat-note" th:text="|${payroll.employeeCount} çalışan|">5 çalışan</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-xl-3">
+                    <div class="stat-card">
+                        <span class="stat-icon stat-icon-blue"><i class="bi bi-arrow-down-circle"></i></span>
+                        <div class="stat-body">
+                            <span class="stat-label">En Düşük Maaş</span>
+                            <strong class="stat-value" th:text="${@money.format(payroll.minSalary)}">₺28.000,00</strong>
+                            <small class="stat-note">Aylık brüt</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-xl-3">
+                    <div class="stat-card">
+                        <span class="stat-icon stat-icon-coral"><i class="bi bi-arrow-up-circle"></i></span>
+                        <div class="stat-body">
+                            <span class="stat-label">En Yüksek Maaş</span>
+                            <strong class="stat-value" th:text="${@money.format(payroll.maxSalary)}">₺85.000,00</strong>
+                            <small class="stat-note">Aylık brüt</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-4 mt-1">
+                <div class="col-xl-6">
+                    <section class="panel h-100">
+                        <div class="panel-header">
+                            <div>
+                                <h3>Departman Bazlı Dağılım</h3>
+                                <p>Maaş toplamları ve payları</p>
+                            </div>
+                        </div>
+                        <div class="dept-list" th:if="${!#lists.isEmpty(payroll.departments)}">
+                            <div class="dept-row" th:each="dept : ${payroll.departments}">
+                                <div class="dept-head">
+                                    <div>
+                                        <strong th:text="${dept.departmentLabel}">Yazılım</strong>
+                                        <small th:text="|${dept.employeeCount} çalışan · ort. ${@money.format(dept.averageSalary)}|">2 çalışan</small>
+                                    </div>
+                                    <div class="dept-value">
+                                        <strong th:text="${@money.format(dept.totalSalary)}">₺117.000,00</strong>
+                                        <small th:text="|%${dept.sharePercent}|">%44</small>
+                                    </div>
+                                </div>
+                                <div class="dept-track">
+                                    <div class="dept-fill" th:style="|width: ${dept.sharePercent}%|"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div th:if="${#lists.isEmpty(payroll.departments)}" class="empty-state">
+                            <i class="bi bi-bar-chart"></i>
+                            <strong>Veri yok</strong>
+                        </div>
+                    </section>
+                </div>
+
+                <div class="col-xl-6">
+                    <section class="panel h-100">
+                        <div class="panel-header">
+                            <div>
+                                <h3>En Yüksek Maaşlı Çalışanlar</h3>
+                                <p>Maaş sırasına göre ilk 5</p>
+                            </div>
+                        </div>
+                        <ol class="rank-list">
+                            <li th:each="e, stat : ${payroll.topEarners}">
+                                <span class="rank-no" th:text="${stat.count}">1</span>
+                                <span class="mini-avatar" th:text="${#strings.substring(e.fullName, 0, 1)}">E</span>
+                                <div class="rank-info">
+                                    <a th:href="@{/admin/employees/{id}(id=${e.id})}" th:text="${e.fullName}">Elif Şahin</a>
+                                    <small th:text="|${e.departmentLabel} · ${e.position}|">Yazılım · Kıdemli Yazılım Geliştirici</small>
+                                </div>
+                                <strong class="rank-value" th:text="${@money.format(e.salary)}">₺85.000,00</strong>
+                            </li>
+                            <li th:if="${#lists.isEmpty(payroll.topEarners)}">
+                                <div class="empty-state">
+                                    <i class="bi bi-people"></i>
+                                    <strong>Çalışan yok</strong>
+                                </div>
+                            </li>
+                        </ol>
+                    </section>
+                </div>
+            </div>
+
+            <div class="row g-4 mt-1">
+                <div class="col-12">
+                    <section class="panel">
+                        <div class="panel-header">
+                            <div>
+                                <h3>Tüm Çalışan Maaşları</h3>
+                                <p th:text="|${payroll.employeeCount} çalışan · aylık brüt tutarlar|">0 çalışan</p>
+                            </div>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table app-table align-middle mb-0">
+                                <thead>
+                                <tr>
+                                    <th>Çalışan</th>
+                                    <th>Departman</th>
+                                    <th>Pozisyon</th>
+                                    <th>Çalışma Türü</th>
+                                    <th class="text-end">Aylık Maaş</th>
+                                    <th></th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr th:each="e : ${employees}">
+                                    <td>
+                                        <div class="customer-cell">
+                                            <span class="mini-avatar" th:text="${#strings.substring(e.fullName, 0, 1)}">E</span>
+                                            <div>
+                                                <strong th:text="${e.fullName}">Elif Şahin</strong>
+                                                <small th:text="|@${e.username}|">@elif</small>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td><span class="badge-soft badge-info" th:text="${e.departmentLabel}">Yazılım</span></td>
+                                    <td th:text="${e.position}">Kıdemli Yazılım Geliştirici</td>
+                                    <td th:text="${e.employmentTypeLabel}">Tam Zamanlı</td>
+                                    <td class="text-end text-nowrap"><strong th:text="${@money.format(e.salary)}">₺85.000,00</strong></td>
+                                    <td class="text-end">
+                                        <a th:href="@{/admin/employees/{id}(id=${e.id})}" class="btn btn-sm btn-soft">
+                                            <i class="bi bi-eye"></i> Detay
+                                        </a>
+                                    </td>
+                                </tr>
+                                <tr th:if="${#lists.isEmpty(employees)}">
+                                    <td colspan="6">
+                                        <div class="empty-state">
+                                            <i class="bi bi-people"></i>
+                                            <strong>Çalışan yok</strong>
+                                        </div>
+                                    </td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </main>
+
+        <footer class="app-footer">
+            <span>PatikaHR · Spring Boot İK projesi</span>
+            <span>© 2027</span>
+        </footer>
+    </div>
+</div>
+<div th:replace="~{fragments/scripts :: scripts}"></div>
+</body>
+</html>

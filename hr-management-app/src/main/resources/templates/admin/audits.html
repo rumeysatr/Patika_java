@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head(${pageTitle})}"></head>
+<body class="app-body">
+<div class="app-shell">
+    <aside th:replace="~{fragments/sidebar :: sidebar('admin', 'audits')}"></aside>
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <div class="app-main">
+        <header th:replace="~{fragments/topbar :: topbar(${currentUserDisplayName}, 'İnsan Kaynakları', 'admin')}"></header>
+
+        <main class="app-content">
+            <div th:replace="~{fragments/flash :: flash}"></div>
+
+            <section class="page-intro">
+                <div>
+                    <span class="eyebrow">Denetim</span>
+                    <h2>Denetim Kayıtları</h2>
+                    <p>Kayıt, giriş, çalışan güncelleme, maaş, izin ve dışa aktarma işlemlerinin tamamı.</p>
+                </div>
+                <div class="page-intro-actions">
+                    <a th:href="@{/admin/export/leaves.csv}" class="btn btn-soft">
+                        <i class="bi bi-filetype-csv"></i> İzinleri CSV İndir
+                    </a>
+                </div>
+            </section>
+
+            <section class="panel">
+                <div class="panel-header panel-header-wrap">
+                    <div>
+                        <h3>Olay Akışı</h3>
+                        <p th:text="|Toplam ${audits.totalElements} kayıt · Hem veritabanına hem logs/audit.log dosyasına yazılır|">Toplam 0 kayıt</p>
+                    </div>
+                    <form th:action="@{/admin/audits}" method="get" class="filter-bar">
+                        <div class="filter-field">
+                            <label class="visually-hidden" for="type">Olay türü</label>
+                            <select id="type" name="type" class="form-select form-select-sm auto-submit-select">
+                                <option value="" th:selected="${selectedType == null}">Tüm olaylar</option>
+                                <option th:each="t : ${types}" th:value="${t.name()}"
+                                        th:text="${t.label}" th:selected="${selectedType == t}">Kayıt</option>
+                            </select>
+                        </div>
+                        <div class="filter-field">
+                            <label class="visually-hidden" for="size">Sayfa boyutu</label>
+                            <select id="size" name="size" class="form-select form-select-sm auto-submit-select">
+                                <option value="5" th:selected="${size == 5}">5 / sayfa</option>
+                                <option value="10" th:selected="${size == 10}">10 / sayfa</option>
+                                <option value="20" th:selected="${size == 20}">20 / sayfa</option>
+                                <option value="50" th:selected="${size == 50}">50 / sayfa</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-sm btn-soft">
+                            <i class="bi bi-funnel"></i> Filtrele
+                        </button>
+                    </form>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table app-table align-middle mb-0">
+                        <thead>
+                        <tr>
+                            <th>Zaman</th>
+                            <th>Olay</th>
+                            <th>Aktör</th>
+                            <th>Çalışan</th>
+                            <th class="text-end">Tutar</th>
+                            <th>Referans</th>
+                            <th>Açıklama</th>
+                            <th>IP</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="a : ${audits.content}">
+                            <td class="text-nowrap" th:text="${#temporals.format(a.createdAt, 'dd MMM, HH:mm')}">01 Oca, 16:00</td>
+                            <td>
+                                <span class="badge-soft"
+                                      th:classappend="${a.type.failure or a.type.name() == 'LEAVE_REJECTED' ? ' badge-danger' : (a.type.name() == 'LOGIN_SUCCESS' or a.type.name() == 'ADMIN_LOGIN' or a.type.name() == 'LEAVE_APPROVED' ? ' badge-success' : (a.type.name() == 'EXPORT' ? ' badge-muted' : ' badge-info'))}"
+                                      th:text="${a.typeLabel}">İzin Onayı</span>
+                            </td>
+                            <td th:text="|@${a.actorUsername}|">@elif</td>
+                            <td>
+                                <a th:if="${a.employeeId != null}" th:href="@{/admin/employees/{id}(id=${a.employeeId})}"
+                                   class="table-link" th:text="${a.employeeName}">Elif Şahin</a>
+                                <span th:if="${a.employeeId == null}" class="text-muted">—</span>
+                            </td>
+                            <td class="text-end text-nowrap" th:text="${a.amount != null ? @money.format(a.amount) : '—'}">₺0,00</td>
+                            <td>
+                                <code class="ref-code" th:if="${a.referenceNo != null}" th:text="${a.referenceNo}">LV-...</code>
+                                <span th:unless="${a.referenceNo != null}">—</span>
+                            </td>
+                            <td class="audit-message" th:text="${a.message}">Açıklama</td>
+                            <td><span class="ip-chip" th:text="${a.ipAddress != null ? a.ipAddress : '—'}">127.0.0.1</span></td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(audits.content)}">
+                            <td colspan="8">
+                                <div class="empty-state">
+                                    <i class="bi bi-clipboard-x"></i>
+                                    <strong>Kayıt bulunamadı</strong>
+                                    <span>Seçilen filtrelere uygun denetim kaydı yok.</span>
+                                </div>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div th:replace="~{fragments/pagination :: pagination(${audits}, '/admin/audits', ${size}, '', '', '', ${selectedType != null ? selectedType.name() : ''})}"></div>
+            </section>
+        </main>
+
+        <footer class="app-footer">
+            <span>PatikaHR · Spring Boot İK projesi</span>
+            <span>© 2027</span>
+        </footer>
+    </div>
+</div>
+<div th:replace="~{fragments/scripts :: scripts}"></div>
+</body>
+</html>

@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head(${pageTitle})}"></head>
+<body class="app-body">
+<div class="app-shell">
+    <aside th:replace="~{fragments/sidebar :: sidebar('admin', 'employees')}"></aside>
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <div class="app-main">
+        <header th:replace="~{fragments/topbar :: topbar(${currentUserDisplayName}, 'İnsan Kaynakları', 'admin')}"></header>
+
+        <main class="app-content">
+            <div th:replace="~{fragments/flash :: flash}"></div>
+
+            <a th:href="@{/admin/employees}" class="back-link">
+                <i class="bi bi-arrow-left"></i> Çalışan listesine dön
+            </a>
+
+            <div th:if="${employee.accountStatus.name() == 'BLOCKED'}" class="alert alert-warning app-alert" role="alert">
+                <i class="bi bi-lock-fill"></i>
+                <div>
+                    <strong>Bu hesap bloke durumda.</strong>
+                    <p class="mb-0">3 hatalı giriş denemesi yapılmış. Blokeyi kaldırdığınızda çalışan tekrar giriş yapabilir.</p>
+                </div>
+            </div>
+
+            <section class="panel profile-hero">
+                <div class="profile-identity">
+                    <span class="profile-avatar" th:text="${#strings.substring(employee.fullName, 0, 1)}">E</span>
+                    <div>
+                        <h3 th:text="${employee.fullName}">Elif Şahin</h3>
+                        <p>
+                            <span th:text="|@${employee.username}|">@elif</span>
+                            <span class="dot-sep">·</span>
+                            <span th:text="${employee.email}">elif.sahin@patikahr.local</span>
+                            <span class="dot-sep">·</span>
+                            <span th:text="|#${employee.id}|">#1</span>
+                        </p>
+                        <div class="badge-row">
+                            <span class="badge-soft badge-info" th:text="${employee.departmentLabel}">Yazılım</span>
+                            <span class="badge-soft badge-muted" th:text="${employee.employmentTypeLabel}">Tam Zamanlı</span>
+                            <span class="badge-soft"
+                                  th:classappend="${employee.accountStatus.name() == 'ACTIVE'} ? ' badge-success' : ' badge-danger'"
+                                  th:text="${employee.statusLabel}">Aktif</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="profile-balance">
+                    <span>Aylık maaş</span>
+                    <strong th:text="${@money.format(employee.salary)}">₺85.000,00</strong>
+                    <div class="profile-actions">
+                        <a th:href="@{/admin/employees/{id}/edit(id=${employee.id})}" class="btn btn-soft">
+                            <i class="bi bi-pencil"></i> Düzenle
+                        </a>
+                        <form th:if="${employee.accountStatus.name() == 'BLOCKED'}"
+                              th:action="@{/admin/employees/{id}/unlock(id=${employee.id})}" method="post"
+                              data-confirm="Bu çalışanın blokesini kaldırmak istediğinize emin misiniz?">
+                            <button type="submit" class="btn btn-brand">
+                                <i class="bi bi-unlock"></i> Blokeyi Kaldır
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </section>
+
+            <div class="row g-4">
+                <div class="col-lg-4">
+                    <section class="panel h-100">
+                        <div class="panel-header">
+                            <div>
+                                <h3>Hesap &amp; İletişim</h3>
+                                <p>Temel çalışan bilgileri</p>
+                            </div>
+                        </div>
+                        <dl class="info-list">
+                            <div>
+                                <dt>Çalışan numarası</dt>
+                                <dd th:text="|PR-${#numbers.formatInteger(employee.id, 4)}|">PR-0001</dd>
+                            </div>
+                            <div>
+                                <dt>E-posta</dt>
+                                <dd th:text="${employee.email}">elif.sahin@patikahr.local</dd>
+                            </div>
+                            <div>
+                                <dt>İK / Şube</dt>
+                                <dd>
+                                    <span th:text="${employee.adminFullName != null ? employee.adminFullName : 'PatikaHR'}">PatikaHR Yöneticisi</span>
+                                    <small class="cell-sub d-block" th:if="${employee.adminUsername != null}"
+                                           th:text="|@${employee.adminUsername}|">@admin</small>
+                                </dd>
+                            </div>
+                            <div>
+                                <dt>İşe giriş</dt>
+                                <dd th:text="${#temporals.format(employee.hireDate, 'dd MMMM yyyy')}">01 Mart 2024</dd>
+                            </div>
+                            <div>
+                                <dt>Kıdem</dt>
+                                <dd th:text="|${employee.yearsOfService} yıl|">3 yıl</dd>
+                            </div>
+                        </dl>
+                    </section>
+                </div>
+
+                <div class="col-lg-4">
+                    <section class="panel h-100">
+                        <div class="panel-header">
+                            <div>
+                                <h3>Güvenlik</h3>
+                                <p>Şifre ve giriş bilgileri</p>
+                            </div>
+                        </div>
+                        <dl class="info-list">
+                            <div>
+                                <dt>Şifre</dt>
+                                <dd class="password-masked">
+                                    <span th:text="${employee.maskedPassword}">••••••••</span>
+                                    <small>BCrypt hash · gösterilmez</small>
+                                </dd>
+                            </div>
+                            <div>
+                                <dt>Başarısız giriş</dt>
+                                <dd th:text="|${employee.failedLoginAttempts} / 3|">0 / 3</dd>
+                            </div>
+                            <div>
+                                <dt>Son giriş</dt>
+                                <dd th:text="${employee.lastLoginAt != null ? #temporals.format(employee.lastLoginAt, 'dd MMM yyyy, HH:mm') : 'Hiç giriş yapmadı'}">—</dd>
+                            </div>
+                            <div>
+                                <dt>Son giriş IP</dt>
+                                <dd th:text="${employee.lastLoginIp != null ? employee.lastLoginIp : '—'}">—</dd>
+                            </div>
+                            <div>
+                                <dt>Toplam giriş</dt>
+                                <dd th:text="${loginCount}">2</dd>
+                            </div>
+                        </dl>
+                    </section>
+                </div>
+
+                <div class="col-lg-4">
+                    <section class="panel h-100">
+                        <div class="panel-header">
+                            <div>
+                                <h3>İzin Özeti</h3>
+                                <p>İzin aktivitesi</p>
+                            </div>
+                        </div>
+                        <dl class="info-list">
+                            <div>
+                                <dt>Bekleyen talep</dt>
+                                <dd th:text="${employee.pendingLeaveCount}">0</dd>
+                            </div>
+                            <div>
+                                <dt>Bu yıl onaylanan</dt>
+                                <dd th:text="|${employee.approvedLeaveDaysThisYear} gün|">3 gün</dd>
+                            </div>
+                            <div>
+                                <dt>Toplam talep</dt>
+                                <dd th:text="${employee.totalLeaveCount}">2</dd>
+                            </div>
+                            <div>
+                                <dt>Çalışma türü</dt>
+                                <dd th:text="${employee.employmentTypeLabel}">Tam Zamanlı</dd>
+                            </div>
+                        </dl>
+                    </section>
+                </div>
+            </div>
+
+            <div class="row g-4 mt-1">
+                <div class="col-xl-8">
+                    <section class="panel h-100">
+                        <div class="panel-header">
+                            <div>
+                                <h3>İzin Geçmişi</h3>
+                                <p th:text="|Toplam ${leaves.totalElements} izin talebi|">Toplam 0 izin talebi</p>
+                            </div>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table app-table align-middle mb-0">
+                                <thead>
+                                <tr>
+                                    <th>Talep No</th>
+                                    <th>Tür</th>
+                                    <th>Tarih Aralığı</th>
+                                    <th class="text-end">Gün</th>
+                                    <th>Durum</th>
+                                    <th>İnceleyen</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr th:each="leave : ${leaves.content}">
+                                    <td><code class="ref-code" th:text="${leave.referenceNo}">LV-...</code></td>
+                                    <td><span class="type-pill" th:text="${leave.typeLabel}">Yıllık İzin</span></td>
+                                    <td class="text-nowrap">
+                                        <span th:text="${#temporals.format(leave.startDate, 'dd MMM yyyy')}">01 Oca 2027</span>
+                                        <span class="date-arrow">→</span>
+                                        <span th:text="${#temporals.format(leave.endDate, 'dd MMM yyyy')}">05 Oca 2027</span>
+                                    </td>
+                                    <td class="text-end"><strong th:text="${leave.days}">3</strong></td>
+                                    <td>
+                                        <span class="badge-soft"
+                                              th:classappend="${leave.status.name() == 'APPROVED' ? ' badge-success' : (leave.status.name() == 'PENDING' ? ' badge-warning' : (leave.status.name() == 'REJECTED' ? ' badge-danger' : ' badge-muted'))}"
+                                              th:text="${leave.statusLabel}">Bekliyor</span>
+                                    </td>
+                                    <td th:text="${leave.reviewedByName != null ? leave.reviewedByName : '—'}">—</td>
+                                </tr>
+                                <tr th:if="${#lists.isEmpty(leaves.content)}">
+                                    <td colspan="6">
+                                        <div class="empty-state">
+                                            <i class="bi bi-calendar2-x"></i>
+                                            <strong>İzin talebi yok</strong>
+                                        </div>
+                                    </td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div th:replace="~{fragments/pagination :: pagination(${leaves}, ${leavesBasePath}, 8, '', '', '', '')}"></div>
+                    </section>
+                </div>
+
+                <div class="col-xl-4">
+                    <section class="panel h-100">
+                        <div class="panel-header">
+                            <div>
+                                <h3>Giriş Geçmişi</h3>
+                                <p>Son başarılı girişler</p>
+                            </div>
+                        </div>
+                        <ul class="timeline-list">
+                            <li th:each="login : ${loginHistory}">
+                                <span class="timeline-dot"></span>
+                                <div>
+                                    <strong th:text="${#temporals.format(login.occurredAt, 'dd MMM yyyy, HH:mm')}">01 Oca 2027, 16:00</strong>
+                                    <small th:text="|IP: ${login.ipAddress}|">IP: 127.0.0.1</small>
+                                </div>
+                            </li>
+                            <li th:if="${#lists.isEmpty(loginHistory)}">
+                                <div class="empty-state compact">
+                                    <i class="bi bi-box-arrow-in-right"></i>
+                                    <span>Henüz giriş kaydı yok.</span>
+                                </div>
+                            </li>
+                        </ul>
+                    </section>
+                </div>
+            </div>
+        </main>
+
+        <footer class="app-footer">
+            <span>PatikaHR · Spring Boot İK projesi</span>
+            <span>© 2027</span>
+        </footer>
+    </div>
+</div>
+<div th:replace="~{fragments/scripts :: scripts}"></div>
+</body>
+</html>

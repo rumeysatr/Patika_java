@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head(${pageTitle})}"></head>
+<body class="app-body">
+<div class="app-shell">
+    <aside th:replace="~{fragments/sidebar :: sidebar('employee', 'leaves')}"></aside>
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <div class="app-main">
+        <header th:replace="~{fragments/topbar :: topbar(${currentUserDisplayName}, 'Çalışan', 'employee')}"></header>
+
+        <main class="app-content">
+            <div th:replace="~{fragments/flash :: flash}"></div>
+
+            <section class="page-intro">
+                <div>
+                    <span class="eyebrow">İzin Yönetimi</span>
+                    <h2>İzin Taleplerim</h2>
+                    <p>Oluşturduğunuz izin taleplerini ve durumlarını buradan takip edin.</p>
+                </div>
+                <div class="page-intro-actions">
+                    <a th:href="@{/employee/leaves/new}" class="btn btn-brand">
+                        <i class="bi bi-calendar-plus"></i> Yeni İzin Talebi
+                    </a>
+                </div>
+            </section>
+
+            <section class="panel">
+                <div class="panel-header panel-header-wrap">
+                    <div>
+                        <h3>Talep Listesi</h3>
+                        <p th:text="|Toplam ${leaves.totalElements} izin talebi|">Toplam 0 izin talebi</p>
+                    </div>
+                    <form th:action="@{/employee/leaves}" method="get" class="filter-bar">
+                        <div class="filter-field">
+                            <label class="visually-hidden" for="status">Durum</label>
+                            <select id="status" name="status" class="form-select form-select-sm auto-submit-select">
+                                <option value="" th:selected="${selectedStatus == null}">Tüm durumlar</option>
+                                <option th:each="s : ${statuses}" th:value="${s.name()}"
+                                        th:text="${s.label}" th:selected="${selectedStatus == s}">Bekliyor</option>
+                            </select>
+                        </div>
+                        <div class="filter-field">
+                            <label class="visually-hidden" for="size">Sayfa boyutu</label>
+                            <select id="size" name="size" class="form-select form-select-sm auto-submit-select">
+                                <option value="5" th:selected="${size == 5}">5 / sayfa</option>
+                                <option value="10" th:selected="${size == 10}">10 / sayfa</option>
+                                <option value="20" th:selected="${size == 20}">20 / sayfa</option>
+                                <option value="50" th:selected="${size == 50}">50 / sayfa</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-sm btn-soft">
+                            <i class="bi bi-funnel"></i> Filtrele
+                        </button>
+                    </form>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table app-table align-middle mb-0">
+                        <thead>
+                        <tr>
+                            <th>Talep No</th>
+                            <th>Tür</th>
+                            <th>Başlangıç</th>
+                            <th>Bitiş</th>
+                            <th class="text-end">İş Günü</th>
+                            <th>Durum</th>
+                            <th>Açıklama</th>
+                            <th class="text-end">İşlem</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="leave : ${leaves.content}">
+                            <td><code class="ref-code" th:text="${leave.referenceNo}">LV-...</code></td>
+                            <td><span class="type-pill" th:text="${leave.typeLabel}">Yıllık İzin</span></td>
+                            <td class="text-nowrap" th:text="${#temporals.format(leave.startDate, 'dd MMM yyyy')}">01 Oca 2027</td>
+                            <td class="text-nowrap" th:text="${#temporals.format(leave.endDate, 'dd MMM yyyy')}">05 Oca 2027</td>
+                            <td class="text-end"><strong th:text="${leave.days}">3</strong></td>
+                            <td>
+                                <span class="badge-soft"
+                                      th:classappend="${leave.status.name() == 'APPROVED' ? ' badge-success' : (leave.status.name() == 'PENDING' ? ' badge-warning' : (leave.status.name() == 'REJECTED' ? ' badge-danger' : ' badge-muted'))}"
+                                      th:text="${leave.statusLabel}">Bekliyor</span>
+                            </td>
+                            <td class="audit-message" th:text="${leave.reason != null ? leave.reason : '—'}">Açıklama</td>
+                            <td class="text-end">
+                                <form th:if="${leave.status.name() == 'PENDING'}"
+                                      th:action="@{/employee/leaves/{id}/cancel(id=${leave.id})}" method="post"
+                                      class="d-inline" data-confirm="Bu izin talebini iptal etmek istediğinize emin misiniz?">
+                                    <button type="submit" class="btn btn-sm btn-soft-warning">
+                                        <i class="bi bi-x-circle"></i> İptal
+                                    </button>
+                                </form>
+                                <span th:if="${leave.status.name() != 'PENDING'}" class="text-muted">—</span>
+                            </td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(leaves.content)}">
+                            <td colspan="8">
+                                <div class="empty-state">
+                                    <i class="bi bi-calendar2-x"></i>
+                                    <strong>Kayıt bulunamadı</strong>
+                                    <span>Seçtiğiniz filtrelere uygun izin talebi yok.</span>
+                                </div>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div th:replace="~{fragments/pagination :: pagination(${leaves}, '/employee/leaves', ${size}, '', '', ${selectedStatus != null ? selectedStatus.name() : ''}, '')}"></div>
+            </section>
+        </main>
+
+        <footer class="app-footer">
+            <span>PatikaHR · Spring Boot İK projesi</span>
+            <span>© 2027</span>
+        </footer>
+    </div>
+</div>
+<div th:replace="~{fragments/scripts :: scripts}"></div>
+</body>
+</html>

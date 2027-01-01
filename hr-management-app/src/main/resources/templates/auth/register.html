@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Kayıt Ol')}"></head>
+<body class="auth-body">
+<div class="auth-shell">
+    <section class="auth-hero auth-hero-compact">
+        <a class="brand-link brand-link-light" th:href="@{/login}">
+            <span class="brand-mark"><i class="bi bi-people-fill"></i></span>
+            <span class="brand-text">Patika<span>HR</span></span>
+        </a>
+
+        <div class="auth-hero-content">
+            <span class="eyebrow eyebrow-light">Yeni çalışan kaydı</span>
+            <h1>Birkaç adımda<br><em>ekibe katılın.</em></h1>
+            <p>Kayıt olduğunuzda çalışan hesabınız açılır; bilgileriniz hem veritabanına hem de güvenli CSV dosyasına kaydedilir.</p>
+
+            <ul class="auth-features">
+                <li>
+                    <span class="feature-icon"><i class="bi bi-database-check"></i></span>
+                    <div>
+                        <strong>Veritabanı + dosya kaydı</strong>
+                        <small>Çalışan kaydı H2/PostgreSQL ve data/employees.csv dosyasına yazılır.</small>
+                    </div>
+                </li>
+                <li>
+                    <span class="feature-icon"><i class="bi bi-fingerprint"></i></span>
+                    <div>
+                        <strong>Maskelenmiş şifre</strong>
+                        <small>Şifreniz BCrypt ile hashlenir, hiçbir yerde açık tutulmaz.</small>
+                    </div>
+                </li>
+            </ul>
+        </div>
+
+        <div class="auth-hero-footer">Roller: ADMIN (İnsan Kaynakları) · EMPLOYEE (Çalışan)</div>
+    </section>
+
+    <section class="auth-panel">
+        <div class="auth-card auth-card-wide">
+            <div class="auth-card-head">
+                <span class="eyebrow">Kayıt</span>
+                <h2>Çalışan hesabı oluşturun</h2>
+                <p class="auth-subtitle">Bilgilerinizi girin; insan kaynakları kaydınızı tamamlasın.</p>
+            </div>
+
+            <form th:action="@{/register}" th:object="${form}" method="post" data-submit-once>
+                <div th:if="${#fields.hasGlobalErrors()}" class="alert alert-danger app-alert" role="alert">
+                    <i class="bi bi-exclamation-octagon-fill"></i>
+                    <div>
+                        <p class="mb-0" th:each="err : ${#fields.globalErrors()}" th:text="${err}">Kayıt başarısız.</p>
+                    </div>
+                </div>
+
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label class="form-label" for="fullName">Ad soyad</label>
+                        <div class="input-icon">
+                            <i class="bi bi-person-vcard"></i>
+                            <input type="text" class="form-control" id="fullName" th:field="*{fullName}"
+                                   th:errorclass="is-invalid" placeholder="Elif Şahin" autocomplete="name" required>
+                        </div>
+                        <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('fullName')}" th:errors="*{fullName}">Hata</div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label" for="username">Kullanıcı adı</label>
+                        <div class="input-icon">
+                            <i class="bi bi-at"></i>
+                            <input type="text" class="form-control" id="username" th:field="*{username}"
+                                   th:errorclass="is-invalid" placeholder="elif" autocomplete="username" required>
+                        </div>
+                        <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('username')}" th:errors="*{username}">Hata</div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label" for="email">E-posta</label>
+                        <div class="input-icon">
+                            <i class="bi bi-envelope"></i>
+                            <input type="email" class="form-control" id="email" th:field="*{email}"
+                                   th:errorclass="is-invalid" placeholder="elif@example.com" autocomplete="email" required>
+                        </div>
+                        <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('email')}" th:errors="*{email}">Hata</div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label" for="department">Departman</label>
+                        <div class="input-icon">
+                            <i class="bi bi-buildings"></i>
+                            <select class="form-select" id="department" th:field="*{department}"
+                                    th:errorclass="is-invalid" required>
+                                <option value="">Departman seçin</option>
+                                <option th:each="d : ${departments}" th:value="${d.name()}"
+                                        th:text="${d.label}">Yazılım</option>
+                            </select>
+                        </div>
+                        <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('department')}" th:errors="*{department}">Hata</div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label" for="position">Pozisyon <span class="optional">(isteğe bağlı)</span></label>
+                        <div class="input-icon">
+                            <i class="bi bi-briefcase"></i>
+                            <input type="text" class="form-control" id="position" th:field="*{position}"
+                                   th:errorclass="is-invalid" placeholder="Örn. Yazılım Geliştirici" maxlength="100">
+                        </div>
+                        <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('position')}" th:errors="*{position}">Hata</div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label" for="password">Şifre</label>
+                        <div class="input-icon input-icon-action">
+                            <i class="bi bi-key"></i>
+                            <input type="password" class="form-control" id="password" th:field="*{password}"
+                                   th:errorclass="is-invalid" placeholder="En az 8 karakter" autocomplete="new-password" required>
+                            <button type="button" class="password-toggle" data-target="#password" aria-label="Şifreyi göster">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                        </div>
+                        <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('password')}" th:errors="*{password}">Hata</div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label" for="confirmPassword">Şifre (tekrar)</label>
+                        <div class="input-icon input-icon-action">
+                            <i class="bi bi-shield-check"></i>
+                            <input type="password" class="form-control" id="confirmPassword" th:field="*{confirmPassword}"
+                                   th:errorclass="is-invalid" placeholder="Şifrenizi tekrar yazın" autocomplete="new-password" required>
+                            <button type="button" class="password-toggle" data-target="#confirmPassword" aria-label="Şifreyi göster">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                        </div>
+                        <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('confirmPassword')}" th:errors="*{confirmPassword}">Hata</div>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-brand btn-lg w-100 mt-4">
+                    <i class="bi bi-person-plus"></i> Hesap Oluştur
+                </button>
+            </form>
+
+            <div class="auth-switch">
+                Zaten hesabınız var mı?
+                <a th:href="@{/login}">Giriş yapın</a>
+            </div>
+
+            <p class="auth-legal">
+                Kayıt olarak bilgilerinizin bu eğitim projesi kapsamında yalnızca yerel veritabanına ve
+                workspace içindeki CSV dosyasına kaydedileceğini kabul etmiş olursunuz.
+            </p>
+        </div>
+    </section>
+</div>
+<div th:replace="~{fragments/scripts :: scripts}"></div>
+</body>
+</html>

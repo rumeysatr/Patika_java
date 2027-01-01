@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head(${pageTitle})}"></head>
+<body class="app-body">
+<div class="app-shell">
+    <aside th:replace="~{fragments/sidebar :: sidebar('employee', 'dashboard')}"></aside>
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <div class="app-main">
+        <header th:replace="~{fragments/topbar :: topbar(${currentUserDisplayName}, 'Çalışan', 'employee')}"></header>
+
+        <main class="app-content">
+            <div th:replace="~{fragments/flash :: flash}"></div>
+
+            <section class="hero-panel">
+                <div class="hero-panel-info">
+                    <span class="eyebrow eyebrow-light">Çalışan Portalı</span>
+                    <h2>Merhaba, <span th:text="${dashboard.fullName}">Elif Şahin</span></h2>
+                    <p class="hero-meta">
+                        <span th:text="${dashboard.departmentLabel}">Yazılım</span>
+                        <span class="dot-sep">·</span>
+                        <span th:text="${dashboard.position}">Kıdemli Yazılım Geliştirici</span>
+                    </p>
+                    <div class="hero-chips">
+                        <span class="hero-chip"><i class="bi bi-briefcase"></i><span th:text="${dashboard.employmentTypeLabel}">Tam Zamanlı</span></span>
+                        <span class="hero-chip"><i class="bi bi-calendar3"></i><span th:text="|Giriş: ${#temporals.format(dashboard.hireDate, 'MMM yyyy')}|">Giriş: Mar 2024</span></span>
+                        <span class="hero-chip"><i class="bi bi-hourglass-split"></i><span th:text="|${dashboard.yearsOfService} yıl kıdem|">3 yıl kıdem</span></span>
+                    </div>
+                    <div class="hero-actions">
+                        <a th:href="@{/employee/leaves/new}" class="btn btn-mint">
+                            <i class="bi bi-calendar-plus"></i> İzin Talebi Oluştur
+                        </a>
+                        <a th:href="@{/employee/leaves}" class="btn btn-ghost-light">
+                            <i class="bi bi-calendar2-week"></i> İzin Taleplerim
+                        </a>
+                    </div>
+                </div>
+                <div class="hero-salary-card">
+                    <span class="hero-salary-label">Aylık Maaş</span>
+                    <strong th:text="${@money.format(dashboard.salary)}">₺85.000,00</strong>
+                    <small>Brüt aylık ücret</small>
+                    <div class="hero-salary-meta">
+                        <i class="bi bi-person-badge"></i>
+                        <span th:text="|Çalışan No: PR-${#numbers.formatInteger(dashboard.employeeId, 4)}|">Çalışan No: PR-0001</span>
+                    </div>
+                </div>
+            </section>
+
+            <div class="row g-3 mt-1">
+                <div class="col-md-4">
+                    <div class="stat-card">
+                        <span class="stat-icon stat-icon-amber"><i class="bi bi-hourglass"></i></span>
+                        <div class="stat-body">
+                            <span class="stat-label">Bekleyen İzin Talebi</span>
+                            <strong class="stat-value" th:text="${dashboard.pendingLeaveCount}">1</strong>
+                            <small class="stat-note">İK incelemesi bekliyor</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="stat-card">
+                        <span class="stat-icon stat-icon-green"><i class="bi bi-calendar2-check"></i></span>
+                        <div class="stat-body">
+                            <span class="stat-label">Bu Yıl Onaylanan İzin</span>
+                            <strong class="stat-value" th:text="|${dashboard.approvedLeaveDaysThisYear} gün|">3 gün</strong>
+                            <small class="stat-note">Hafta sonları hariç</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="stat-card">
+                        <span class="stat-icon stat-icon-violet"><i class="bi bi-journal-text"></i></span>
+                        <div class="stat-body">
+                            <span class="stat-label">Toplam İzin Talebi</span>
+                            <strong class="stat-value" th:text="${dashboard.totalLeaveCount}">2</strong>
+                            <small class="stat-note">Tüm zamanlar</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-4 mt-1">
+                <div class="col-xl-8">
+                    <section class="panel h-100">
+                        <div class="panel-header">
+                            <div>
+                                <h3>Son İzin Taleplerim</h3>
+                                <p>En yeni izin hareketleriniz</p>
+                            </div>
+                            <a th:href="@{/employee/leaves}" class="btn btn-sm btn-soft">
+                                Tümünü Gör <i class="bi bi-arrow-right"></i>
+                            </a>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table app-table align-middle mb-0">
+                                <thead>
+                                <tr>
+                                    <th>Talep No</th>
+                                    <th>Tür</th>
+                                    <th>Tarih Aralığı</th>
+                                    <th class="text-end">İş Günü</th>
+                                    <th>Durum</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr th:each="leave : ${dashboard.recentLeaves}">
+                                    <td><code class="ref-code" th:text="${leave.referenceNo}">LV-...</code></td>
+                                    <td><span class="type-pill" th:text="${leave.typeLabel}">Yıllık İzin</span></td>
+                                    <td class="text-nowrap">
+                                        <span th:text="${#temporals.format(leave.startDate, 'dd MMM yyyy')}">01 Oca 2027</span>
+                                        <span class="date-arrow">→</span>
+                                        <span th:text="${#temporals.format(leave.endDate, 'dd MMM yyyy')}">05 Oca 2027</span>
+                                    </td>
+                                    <td class="text-end"><strong th:text="${leave.days}">3</strong></td>
+                                    <td>
+                                        <span class="badge-soft"
+                                              th:classappend="${leave.status.name() == 'APPROVED' ? ' badge-success' : (leave.status.name() == 'PENDING' ? ' badge-warning' : (leave.status.name() == 'REJECTED' ? ' badge-danger' : ' badge-muted'))}"
+                                              th:text="${leave.statusLabel}">Bekliyor</span>
+                                    </td>
+                                </tr>
+                                <tr th:if="${#lists.isEmpty(dashboard.recentLeaves)}">
+                                    <td colspan="5">
+                                        <div class="empty-state">
+                                            <i class="bi bi-calendar2-x"></i>
+                                            <strong>Henüz izin talebiniz yok</strong>
+                                            <span>Yeni bir izin talebi oluşturarak başlayabilirsiniz.</span>
+                                        </div>
+                                    </td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+                </div>
+
+                <div class="col-xl-4">
+                    <section class="panel">
+                        <div class="panel-header">
+                            <div>
+                                <h3>Profil Özeti</h3>
+                                <p>Kayıtlı bilgileriniz</p>
+                            </div>
+                        </div>
+                        <dl class="info-list">
+                            <div>
+                                <dt>Kullanıcı adı</dt>
+                                <dd th:text="|@${dashboard.username}|">@elif</dd>
+                            </div>
+                            <div>
+                                <dt>Departman</dt>
+                                <dd th:text="${dashboard.departmentLabel}">Yazılım</dd>
+                            </div>
+                            <div>
+                                <dt>Pozisyon</dt>
+                                <dd th:text="${dashboard.position}">Kıdemli Yazılım Geliştirici</dd>
+                            </div>
+                            <div>
+                                <dt>İşe giriş</dt>
+                                <dd th:text="${#temporals.format(dashboard.hireDate, 'dd MMMM yyyy')}">01 Mart 2024</dd>
+                            </div>
+                            <div>
+                                <dt>Son giriş</dt>
+                                <dd th:text="${dashboard.lastLoginAt != null ? #temporals.format(dashboard.lastLoginAt, 'dd MMM yyyy, HH:mm') : 'İlk giriş'}">—</dd>
+                            </div>
+                        </dl>
+                        <a th:href="@{/employee/profile}" class="btn btn-soft w-100 mt-3">
+                            <i class="bi bi-person-gear"></i> Profilimi Görüntüle
+                        </a>
+                    </section>
+
+                    <section class="tip-panel mt-4">
+                        <span class="tip-icon"><i class="bi bi-info-circle"></i></span>
+                        <div>
+                            <strong>İzin süreci nasıl işler?</strong>
+                            <p>Talep oluşturduğunuzda durum “Bekliyor” olur. İnsan kaynakları onayladığında izin günleriniz kesinleşir; bekleyen talebinizi iptal edebilirsiniz.</p>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </main>
+
+        <footer class="app-footer">
+            <span>PatikaHR · Spring Boot İK projesi</span>
+            <span>© 2027</span>
+        </footer>
+    </div>
+</div>
+<div th:replace="~{fragments/scripts :: scripts}"></div>
+</body>
+</html>

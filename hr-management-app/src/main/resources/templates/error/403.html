@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Erişim Reddedildi')}"></head>
+<body class="error-body">
+<div class="error-card">
+    <a class="brand-link" th:href="@{/}">
+        <span class="brand-mark"><i class="bi bi-people-fill"></i></span>
+        <span class="brand-text">Patika<span>HR</span></span>
+    </a>
+    <span class="error-code">403</span>
+    <div class="error-icon"><i class="bi bi-shield-exclamation"></i></div>
+    <h1>Erişim reddedildi</h1>
+    <p>Bu sayfayı görüntülemek için gerekli yetkiye sahip değilsiniz. Yönetim sayfalarına yalnızca insan kaynakları yöneticisi erişebilir.</p>
+    <div class="error-actions">
+        <a th:href="@{/}" class="btn btn-brand"><i class="bi bi-house"></i> Ana Sayfa</a>
+        <a th:href="@{/login}" class="btn btn-soft"><i class="bi bi-box-arrow-right"></i> Giriş</a>
+    </div>
+</div>
+</body>
+</html>

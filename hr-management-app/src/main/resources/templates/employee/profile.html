@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head(${pageTitle})}"></head>
+<body class="app-body">
+<div class="app-shell">
+    <aside th:replace="~{fragments/sidebar :: sidebar('employee', 'profile')}"></aside>
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <div class="app-main">
+        <header th:replace="~{fragments/topbar :: topbar(${currentUserDisplayName}, 'Çalışan', 'employee')}"></header>
+
+        <main class="app-content">
+            <div th:replace="~{fragments/flash :: flash}"></div>
+
+            <section class="panel profile-hero">
+                <div class="profile-identity">
+                    <span class="profile-avatar" th:text="${#strings.substring(employee.fullName, 0, 1)}">E</span>
+                    <div>
+                        <h3 th:text="${employee.fullName}">Elif Şahin</h3>
+                        <p>
+                            <span th:text="|@${employee.username}|">@elif</span>
+                            <span class="dot-sep">·</span>
+                            <span th:text="${employee.email}">elif.sahin@patikahr.local</span>
+                        </p>
+                        <div class="badge-row">
+                            <span class="badge-soft badge-info" th:text="${employee.departmentLabel}">Yazılım</span>
+                            <span class="badge-soft badge-muted" th:text="${employee.employmentTypeLabel}">Tam Zamanlı</span>
+                            <span class="badge-soft"
+                                  th:classappend="${employee.accountStatus.name() == 'ACTIVE'} ? ' badge-success' : ' badge-danger'"
+                                  th:text="${employee.statusLabel}">Aktif</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="profile-balance">
+                    <span>Aylık maaş</span>
+                    <strong th:text="${@money.format(employee.salary)}">₺85.000,00</strong>
+                    <a th:href="@{/employee/dashboard}" class="btn btn-sm btn-soft">
+                        <i class="bi bi-grid-1x2"></i> Panele Dön
+                    </a>
+                </div>
+            </section>
+
+            <div class="row g-4">
+                <div class="col-lg-6">
+                    <section class="panel h-100">
+                        <div class="panel-header">
+                            <div>
+                                <h3>Hesap Bilgileri</h3>
+                                <p>İnsan kaynaklarındaki kayıtlı bilgileriniz</p>
+                            </div>
+                        </div>
+                        <dl class="info-list">
+                            <div>
+                                <dt>Çalışan numarası</dt>
+                                <dd th:text="|PR-${#numbers.formatInteger(employee.id, 4)}|">PR-0001</dd>
+                            </div>
+                            <div>
+                                <dt>Departman</dt>
+                                <dd th:text="${employee.departmentLabel}">Yazılım</dd>
+                            </div>
+                            <div>
+                                <dt>Pozisyon</dt>
+                                <dd th:text="${employee.position}">Kıdemli Yazılım Geliştirici</dd>
+                            </div>
+                            <div>
+                                <dt>Çalışma türü</dt>
+                                <dd th:text="${employee.employmentTypeLabel}">Tam Zamanlı</dd>
+                            </div>
+                            <div>
+                                <dt>İşe giriş tarihi</dt>
+                                <dd th:text="${#temporals.format(employee.hireDate, 'dd MMMM yyyy')}">01 Mart 2024</dd>
+                            </div>
+                            <div>
+                                <dt>Kıdem</dt>
+                                <dd th:text="|${employee.yearsOfService} yıl|">3 yıl</dd>
+                            </div>
+                        </dl>
+                    </section>
+                </div>
+
+                <div class="col-lg-6">
+                    <section class="panel h-100">
+                        <div class="panel-header">
+                            <div>
+                                <h3>Güvenlik</h3>
+                                <p>Oturum ve şifre bilgileri</p>
+                            </div>
+                        </div>
+                        <dl class="info-list">
+                            <div>
+                                <dt>Şifre</dt>
+                                <dd class="password-masked">
+                                    <span th:text="${employee.maskedPassword}">••••••••</span>
+                                    <small>BCrypt ile hashlenmiştir</small>
+                                </dd>
+                            </div>
+                            <div>
+                                <dt>Son giriş</dt>
+                                <dd th:text="${employee.lastLoginAt != null ? #temporals.format(employee.lastLoginAt, 'dd MMM yyyy, HH:mm') : 'İlk giriş'}">—</dd>
+                            </div>
+                            <div>
+                                <dt>Son giriş IP</dt>
+                                <dd th:text="${employee.lastLoginIp != null ? employee.lastLoginIp : '—'}">—</dd>
+                            </div>
+                            <div>
+                                <dt>Başarısız giriş denemesi</dt>
+                                <dd th:text="|${employee.failedLoginAttempts} / 3|">0 / 3</dd>
+                            </div>
+                        </dl>
+                        <div class="info-callout mt-3">
+                            <i class="bi bi-shield-lock"></i>
+                            <span>Şifreniz veritabanında yalnızca BCrypt özeti olarak tutulur; hiçbir ekranda veya logda açık hali görünmez.</span>
+                        </div>
+                    </section>
+                </div>
+            </div>
+
+            <div class="row g-4 mt-1">
+                <div class="col-12">
+                    <section class="panel">
+                        <div class="panel-header">
+                            <div>
+                                <h3>İzin Özeti</h3>
+                                <p>İzin taleplerinizin genel görünümü</p>
+                            </div>
+                            <a th:href="@{/employee/leaves}" class="btn btn-sm btn-soft">
+                                Talepleri Gör <i class="bi bi-arrow-right"></i>
+                            </a>
+                        </div>
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <div class="mini-stat">
+                                    <span>Bekleyen talep</span>
+                                    <strong th:text="${employee.pendingLeaveCount}">1</strong>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="mini-stat">
+                                    <span>Bu yıl onaylanan izin</span>
+                                    <strong th:text="|${employee.approvedLeaveDaysThisYear} gün|">3 gün</strong>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="mini-stat">
+                                    <span>Toplam talep</span>
+                                    <strong th:text="${employee.totalLeaveCount}">2</strong>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </main>
+
+        <footer class="app-footer">
+            <span>PatikaHR · Spring Boot İK projesi</span>
+            <span>© 2027</span>
+        </footer>
+    </div>
+</div>
+<div th:replace="~{fragments/scripts :: scripts}"></div>
+</body>
+</html>

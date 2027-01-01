@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head(${pageTitle})}"></head>
+<body class="app-body">
+<div class="app-shell">
+    <aside th:replace="~{fragments/sidebar :: sidebar('employee', 'leave-new')}"></aside>
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <div class="app-main">
+        <header th:replace="~{fragments/topbar :: topbar(${currentUserDisplayName}, 'Çalışan', 'employee')}"></header>
+
+        <main class="app-content">
+            <div th:replace="~{fragments/flash :: flash}"></div>
+
+            <a th:href="@{/employee/leaves}" class="back-link">
+                <i class="bi bi-arrow-left"></i> İzin taleplerime dön
+            </a>
+
+            <div class="row g-4">
+                <div class="col-lg-7">
+                    <section class="panel panel-form">
+                        <div class="panel-header">
+                            <div>
+                                <span class="eyebrow">İzin Talebi</span>
+                                <h3>Yeni izin talebi oluşturun</h3>
+                                <p>Tarih aralığını seçin; iş günü sayısı otomatik hesaplanır.</p>
+                            </div>
+                        </div>
+
+                        <div th:if="${formError}" class="alert alert-danger app-alert" role="alert">
+                            <i class="bi bi-exclamation-octagon-fill"></i>
+                            <span th:text="${formError}">İzin talebi oluşturulamadı.</span>
+                        </div>
+
+                        <form th:action="@{/employee/leaves}" th:object="${form}" method="post" data-submit-once>
+                            <div class="mb-3">
+                                <label class="form-label" for="type">İzin türü</label>
+                                <div class="input-icon">
+                                    <i class="bi bi-tag"></i>
+                                    <select class="form-select" id="type" th:field="*{type}" th:errorclass="is-invalid" required>
+                                        <option value="">İzin türü seçin</option>
+                                        <option th:each="t : ${types}" th:value="${t.name()}" th:text="${t.label}">Yıllık İzin</option>
+                                    </select>
+                                </div>
+                                <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('type')}" th:errors="*{type}">Hata</div>
+                            </div>
+
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label" for="startDate">Başlangıç tarihi</label>
+                                    <div class="input-icon">
+                                        <i class="bi bi-calendar-event"></i>
+                                        <input type="date" class="form-control" id="startDate" th:field="*{startDate}"
+                                               th:errorclass="is-invalid" required>
+                                    </div>
+                                    <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('startDate')}" th:errors="*{startDate}">Hata</div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label" for="endDate">Bitiş tarihi</label>
+                                    <div class="input-icon">
+                                        <i class="bi bi-calendar-check"></i>
+                                        <input type="date" class="form-control" id="endDate" th:field="*{endDate}"
+                                               th:errorclass="is-invalid" required>
+                                    </div>
+                                    <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('endDate')}" th:errors="*{endDate}">Hata</div>
+                                </div>
+                            </div>
+
+                            <div class="leave-preview" id="leaveDaysPreview">
+                                <span><i class="bi bi-calculator"></i> Hesaplanan iş günü</span>
+                                <strong>—</strong>
+                            </div>
+
+                            <div class="mb-4">
+                                <label class="form-label" for="reason">Açıklama <span class="optional">(türe göre zorunlu olabilir)</span></label>
+                                <textarea class="form-control" id="reason" th:field="*{reason}" th:errorclass="is-invalid"
+                                          rows="4" maxlength="500" placeholder="İzin nedeninizi kısaca yazabilirsiniz."></textarea>
+                                <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('reason')}" th:errors="*{reason}">Hata</div>
+                            </div>
+
+                            <button type="submit" class="btn btn-brand btn-lg w-100">
+                                <i class="bi bi-send"></i> İzin Talebini Gönder
+                            </button>
+                        </form>
+                    </section>
+                </div>
+
+                <div class="col-lg-5">
+                    <section class="panel side-info">
+                        <h3>İzin kuralları</h3>
+                        <ul class="rule-list">
+                            <li><span class="rule-badge">Yıllık</span><div><strong>En fazla 30 iş günü</strong><small>Açıklama zorunlu değil.</small></div></li>
+                            <li><span class="rule-badge">Sağlık</span><div><strong>En fazla 10 iş günü</strong><small>Açıklama zorunlu.</small></div></li>
+                            <li><span class="rule-badge">Ücretsiz</span><div><strong>En fazla 60 iş günü</strong><small>Açıklama zorunlu.</small></div></li>
+                            <li><span class="rule-badge">Ebeveyn</span><div><strong>En fazla 120 iş günü</strong><small>Açıklama zorunlu değil.</small></div></li>
+                            <li><span class="rule-badge">Diğer</span><div><strong>En fazla 15 iş günü</strong><small>Açıklama zorunlu.</small></div></li>
+                        </ul>
+                        <div class="info-callout mt-3">
+                            <i class="bi bi-calendar-week"></i>
+                            <span>Hafta sonları (Cumartesi, Pazar) izin günü sayılmaz. Aynı tarihlerde bekleyen veya onaylı izniniz varsa yeni talep oluşturulamaz.</span>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </main>
+
+        <footer class="app-footer">
+            <span>PatikaHR · Spring Boot İK projesi</span>
+            <span>© 2027</span>
+        </footer>
+    </div>
+</div>
+<div th:replace="~{fragments/scripts :: scripts}"></div>
+</body>
+</html>

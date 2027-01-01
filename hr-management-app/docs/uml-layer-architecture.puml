@@ -1,0 +1,75 @@
+@startuml
+!pragma layout smetana
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 11
+skinparam componentStyle rectangle
+skinparam linetype ortho
+
+title PatikaHR — Layered Architecture (Spring Boot)
+
+package "Presentation" #EEF0FF {
+    [Thymeleaf UI\nBootstrap 5 · jQuery · custom CSS] as UI
+    [Spring MVC Controllers\nAuthController · EmployeeController · AdminController] as MVC
+    [Admin REST API\nspringdoc-openapi / Swagger UI] as API
+}
+
+package "Security" #F5F0FF {
+    [Spring Security 6\nForm login · BCrypt · RBAC · CSRF] as SEC
+    [AccountUserDetailsService\nSuccess handler · Failure handler] as SECH
+}
+
+package "Service Layer" #FFF8EC {
+    [AuthService] as AUTH
+    [EmployeeService] as EMP
+    [LeaveService\n(workflow facade)] as LEAVE
+    [LeavePolicyFactory\n+ 5 leave policies\nStrategy · Template Method] as POLICY
+    [PayrollService\nStream API aggregations] as PAY
+    [DashboardService] as DASH
+    [AuditService] as AUDIT
+    [FilePersistenceListener\nAFTER_COMMIT observer] as LISTEN
+}
+
+package "Persistence Layer" #EEF7F2 {
+    [Spring Data JPA Repositories\n+ Specifications] as REPO
+    [CSV exporters\nTemplate Method] as EXPORT
+    [CsvFileStorageService\njava.nio.file I/O] as FILE
+}
+
+database "H2 file database\n./data/hrdb.mv.db\n(optional PostgreSQL profile)" as DB
+folder "CSV files\ndata/employees.csv\ndata/leaves.csv" as CSV
+folder "Log files\nlogs/hr.log\nlogs/audit.log" as LOGF
+
+UI --> MVC : HTTP form requests
+API --> SEC
+MVC --> SEC
+SEC --> SECH
+SECH --> AUTH
+MVC --> EMP
+MVC --> LEAVE
+MVC --> PAY
+MVC --> DASH
+API --> EMP
+API --> LEAVE
+API --> PAY
+API --> AUDIT
+API --> DASH
+LEAVE --> POLICY
+LEAVE --> AUDIT
+LEAVE ..> LISTEN : LeaveChangedEvent\n(after commit)
+AUTH --> AUDIT
+AUTH ..> LISTEN : EmployeeRegisteredEvent\n(after commit)
+DASH --> LEAVE
+DASH --> PAY
+PAY --> REPO
+EMP --> REPO
+LEAVE --> REPO
+AUDIT --> REPO : audit_events
+EXPORT --> REPO : export rows
+LISTEN --> FILE
+FILE --> CSV
+REPO --> DB
+AUDIT ..> LOGF : SLF4J "AUDIT" logger
+@enduml

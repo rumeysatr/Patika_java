@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head(${pageTitle})}"></head>
+<body class="app-body">
+<div class="app-shell">
+    <aside th:replace="~{fragments/sidebar :: sidebar('admin', 'dashboard')}"></aside>
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <div class="app-main">
+        <header th:replace="~{fragments/topbar :: topbar(${currentUserDisplayName}, 'İnsan Kaynakları', 'admin')}"></header>
+
+        <main class="app-content">
+            <div th:replace="~{fragments/flash :: flash}"></div>
+
+            <section class="page-intro">
+                <div>
+                    <span class="eyebrow">Genel Bakış</span>
+                    <h2>İnsan kaynaklarına genel bakış</h2>
+                    <p th:text="|${todayLabel} · Çalışan, izin ve maaş verileri canlı olarak veritabanından okunur.|">01 Ocak 2027</p>
+                </div>
+                <div class="page-intro-actions">
+                    <a th:href="@{/admin/payroll}" class="btn btn-soft">
+                        <i class="bi bi-cash-stack"></i> Maaş Raporu
+                    </a>
+                    <a th:href="@{/admin/employees}" class="btn btn-brand">
+                        <i class="bi bi-people"></i> Çalışanlar
+                    </a>
+                </div>
+            </section>
+
+            <div class="row g-3">
+                <div class="col-sm-6 col-xl-3">
+                    <div class="stat-card">
+                        <span class="stat-icon stat-icon-violet"><i class="bi bi-people"></i></span>
+                        <div class="stat-body">
+                            <span class="stat-label">Toplam Çalışan</span>
+                            <strong class="stat-value" th:text="${dashboard.employeeCount}">5</strong>
+                            <small class="stat-note" th:text="|${dashboard.activeCount} aktif · ${dashboard.blockedCount} bloke|">5 aktif · 0 bloke</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-xl-3">
+                    <div class="stat-card">
+                        <span class="stat-icon stat-icon-green"><i class="bi bi-cash-coin"></i></span>
+                        <div class="stat-body">
+                            <span class="stat-label">Aylık Maaş Gideri</span>
+                            <strong class="stat-value" th:text="${@money.format(dashboard.totalMonthlyPayroll)}">₺265.000,00</strong>
+                            <small class="stat-note" th:text="|Ortalama ${@money.format(dashboard.averageSalary)}|">Ortalama ₺53.000,00</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-xl-3">
+                    <div class="stat-card">
+                        <span class="stat-icon stat-icon-amber"><i class="bi bi-hourglass-split"></i></span>
+                        <div class="stat-body">
+                            <span class="stat-label">Bekleyen İzin Talebi</span>
+                            <strong class="stat-value" th:text="${dashboard.pendingLeaveCount}">1</strong>
+                            <small class="stat-note">İK onayı bekliyor</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-xl-3">
+                    <div class="stat-card">
+                        <span class="stat-icon stat-icon-coral"><i class="bi bi-calendar-day"></i></span>
+                        <div class="stat-body">
+                            <span class="stat-label">Bugün İzinde</span>
+                            <strong class="stat-value" th:text="${dashboard.onLeaveTodayCount}">1</strong>
+                            <small class="stat-note">Onaylı izin kapsamında</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-4 mt-1">
+                <div class="col-xl-7">
+                    <section class="panel h-100">
+                        <div class="panel-header">
+                            <div>
+                                <h3>Departman Bazlı Maaş Dağılımı</h3>
+                                <p>Aylık toplam maaşların departmanlara göre payı</p>
+                            </div>
+                            <span class="badge-soft badge-info">Stream API</span>
+                        </div>
+                        <div class="chart-bars" th:if="${!#lists.isEmpty(dashboard.departmentPayroll)}">
+                            <div class="chart-col" th:each="dept : ${dashboard.departmentPayroll}">
+                                <span class="chart-value" th:text="${@money.format(dept.totalSalary)}">₺0,00</span>
+                                <div class="chart-bar-wrap">
+                                    <div class="chart-bar"
+                                         th:style="|height: ${dept.sharePercent > 0 ? dept.sharePercent : 4}%|"
+                                         th:title="|${dept.departmentLabel} · ${@money.format(dept.totalSalary)} · %${dept.sharePercent}|"></div>
+                                </div>
+                                <span class="chart-label" th:text="${dept.departmentLabel}">Yazılım</span>
+                                <span class="chart-count" th:text="|%${dept.sharePercent} · ${dept.employeeCount} kişi|">%32 · 2 kişi</span>
+                            </div>
+                        </div>
+                        <div th:if="${#lists.isEmpty(dashboard.departmentPayroll)}" class="empty-state">
+                            <i class="bi bi-bar-chart"></i>
+                            <strong>Veri yok</strong>
+                            <span>Çalışan eklendiğinde dağılım burada görünür.</span>
+                        </div>
+                    </section>
+                </div>
+
+                <div class="col-xl-5">
+                    <section class="panel h-100">
+                        <div class="panel-header">
+                            <div>
+                                <h3>Bugün İzinde Olanlar</h3>
+                                <p>Bugünü kapsayan onaylı izinler</p>
+                            </div>
+                            <a th:href="@{/admin/leaves/today}" class="btn btn-sm btn-soft">Tümü <i class="bi bi-arrow-right"></i></a>
+                        </div>
+                        <ul class="leave-today-list">
+                            <li th:each="leave : ${dashboard.todayLeaves}">
+                                <span class="mini-avatar" th:text="${#strings.substring(leave.employeeName, 0, 1)}">E</span>
+                                <div class="leave-today-info">
+                                    <a th:href="@{/admin/employees/{id}(id=${leave.employeeId})}" th:text="${leave.employeeName}">Elif Şahin</a>
+                                    <small th:text="|${leave.departmentLabel} · ${#temporals.format(leave.startDate, 'dd MMM')} – ${#temporals.format(leave.endDate, 'dd MMM')}|">Yazılım · 01 Oca – 05 Oca</small>
+                                </div>
+                                <span class="badge-soft badge-info" th:text="|${leave.days} gün|">3 gün</span>
+                            </li>
+                            <li th:if="${#lists.isEmpty(dashboard.todayLeaves)}">
+                                <div class="empty-state compact">
+                                    <i class="bi bi-calendar-check"></i>
+                                    <span>Bugün izinde olan çalışan yok.</span>
+                                </div>
+                            </li>
+                        </ul>
+                    </section>
+                </div>
+            </div>
+
+            <div class="row g-4 mt-1">
+                <div class="col-xl-8">
+                    <section class="panel h-100">
+                        <div class="panel-header">
+                            <div>
+                                <h3>Son İzin Talepleri</h3>
+                                <p>Tüm çalışanlardan gelen en yeni talepler</p>
+                            </div>
+                            <a th:href="@{/admin/leaves}" class="btn btn-sm btn-soft">
+                                İzin Talepleri <i class="bi bi-arrow-right"></i>
+                            </a>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table app-table align-middle mb-0">
+                                <thead>
+                                <tr>
+                                    <th>Çalışan</th>
+                                    <th>Tür</th>
+                                    <th>Tarih Aralığı</th>
+                                    <th class="text-end">Gün</th>
+                                    <th>Durum</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr th:each="leave : ${dashboard.recentLeaves}">
+                                    <td>
+                                        <div class="customer-cell">
+                                            <span class="mini-avatar" th:text="${#strings.substring(leave.employeeName, 0, 1)}">E</span>
+                                            <div>
+                                                <strong th:text="${leave.employeeName}">Elif Şahin</strong>
+                                                <small th:text="${leave.departmentLabel}">Yazılım</small>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td><span class="type-pill" th:text="${leave.typeLabel}">Yıllık İzin</span></td>
+                                    <td class="text-nowrap">
+                                        <span th:text="${#temporals.format(leave.startDate, 'dd MMM yyyy')}">01 Oca 2027</span>
+                                        <span class="date-arrow">→</span>
+                                        <span th:text="${#temporals.format(leave.endDate, 'dd MMM yyyy')}">05 Oca 2027</span>
+                                    </td>
+                                    <td class="text-end"><strong th:text="${leave.days}">3</strong></td>
+                                    <td>
+                                        <span class="badge-soft"
+                                              th:classappend="${leave.status.name() == 'APPROVED' ? ' badge-success' : (leave.status.name() == 'PENDING' ? ' badge-warning' : (leave.status.name() == 'REJECTED' ? ' badge-danger' : ' badge-muted'))}"
+                                              th:text="${leave.statusLabel}">Bekliyor</span>
+                                    </td>
+                                </tr>
+                                <tr th:if="${#lists.isEmpty(dashboard.recentLeaves)}">
+                                    <td colspan="5">
+                                        <div class="empty-state">
+                                            <i class="bi bi-calendar2-x"></i>
+                                            <strong>Henüz izin talebi yok</strong>
+                                        </div>
+                                    </td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+                </div>
+
+                <div class="col-xl-4">
+                    <section class="panel h-100">
+                        <div class="panel-header">
+                            <div>
+                                <h3>Günlük Özet</h3>
+                                <p>Bugünkü hareketlilik</p>
+                            </div>
+                        </div>
+                        <dl class="info-list">
+                            <div>
+                                <dt>Bugün giriş yapan çalışan</dt>
+                                <dd><span class="badge-soft badge-success" th:text="${dashboard.todayLoginCount}">2</span></dd>
+                            </div>
+                            <div>
+                                <dt>Aktif hesap</dt>
+                                <dd th:text="${dashboard.activeCount}">5</dd>
+                            </div>
+                            <div>
+                                <dt>Bloke hesap</dt>
+                                <dd th:text="${dashboard.blockedCount}">0</dd>
+                            </div>
+                            <div>
+                                <dt>Ortalama maaş</dt>
+                                <dd th:text="${@money.format(dashboard.averageSalary)}">₺53.000,00</dd>
+                            </div>
+                            <div>
+                                <dt>Toplam aylık maaş</dt>
+                                <dd th:text="${@money.format(dashboard.totalMonthlyPayroll)}">₺265.000,00</dd>
+                            </div>
+                        </dl>
+                        <a th:href="@{/admin/audits}" class="btn btn-soft w-100 mt-3">
+                            <i class="bi bi-clipboard-check"></i> Denetim Kayıtlarına Git
+                        </a>
+                    </section>
+                </div>
+            </div>
+        </main>
+
+        <footer class="app-footer">
+            <span>PatikaHR · Spring Boot İK projesi</span>
+            <span>© 2027</span>
+        </footer>
+    </div>
+</div>
+<div th:replace="~{fragments/scripts :: scripts}"></div>
+</body>
+</html>

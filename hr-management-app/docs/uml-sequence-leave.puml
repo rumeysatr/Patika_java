@@ -1,0 +1,71 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 11
+skinparam sequenceParticipantPadding 18
+autonumber
+
+title PatikaHR — Sequence Diagram: Leave Request and Approval
+
+actor "Employee" as Emp
+participant "EmployeeController" as EC
+participant "LeaveService\n(Facade)" as LS
+participant "WorkingDayCounter" as WDC
+participant "LeavePolicyFactory" as PF
+participant "LeavePolicy" as Policy
+database "LeaveRequest\nRepository" as LR
+database "Employee\nRepository" as ER
+participant "AuditService" as Audit
+participant "EventPublisher" as Events
+participant "FilePersistence\nListener" as Listener
+database "data/leaves.csv" as CSV
+actor "HR Admin" as Admin
+participant "AdminController" as AC
+database "Admin\nRepository" as AR
+
+== Employee creates a leave request ==
+Emp -> EC : POST /employee/leaves\n(type, startDate, endDate, reason)
+EC -> LS : requestLeave(employeeId, command, ip)
+activate LS
+LS -> ER : findByIdForUpdate(employeeId)
+ER --> LS : employee
+LS -> LS : validateDates()
+LS -> WDC : count(startDate, endDate)
+WDC --> LS : workingDays
+LS -> PF : get(type)
+PF --> LS : policy
+LS -> Policy : validate(context)
+Policy --> LS : ok / BusinessException
+LS -> LR : countOverlapping(employeeId, dates, PENDING|APPROVED)
+LR --> LS : 0
+LS -> LR : save(LeaveRequest PENDING)
+LR --> LS : leave with reference
+LS -> Audit : recordLeaveRequested(leave, ip)
+Audit -> Audit : audit_events + logs/audit.log
+LS -> Events : publish(LeaveChangedEvent PENDING)
+LS --> EC : leave
+deactivate LS
+Events --> Listener : AFTER_COMMIT
+Listener -> CSV : append PENDING row
+EC --> Emp : redirect /employee/leaves + flash
+
+== HR admin reviews the request ==
+Admin -> AC : POST /admin/leaves/{id}/approve
+AC -> LS : approveLeave(id, adminUsername, ip)
+activate LS
+LS -> LR : findByIdForUpdate(id)
+LR --> LS : leave
+LS -> AR : findByUsernameIgnoreCase(adminUsername)
+AR --> LS : admin
+LS -> LS : leave.approve(admin, now)
+LS -> LR : save(leave)
+LS -> Audit : recordLeaveApproved(leave, admin, ip)
+LS -> Events : publish(LeaveChangedEvent APPROVED)
+LS --> AC : leave
+deactivate LS
+Events --> Listener : AFTER_COMMIT
+Listener -> CSV : append APPROVED row
+AC --> Admin : redirect /admin/leaves + flash
+@enduml

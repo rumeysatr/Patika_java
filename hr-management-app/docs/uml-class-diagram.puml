@@ -1,0 +1,205 @@
+@startuml
+!pragma layout smetana
+skinparam backgroundColor #FFFFFF
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam roundcorner 6
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 11
+skinparam classFontStyle bold
+skinparam packageStyle rectangle
+skinparam linetype ortho
+skinparam nodesep 26
+skinparam ranksep 30
+
+title PatikaHR — UML Class Diagram: Domain Model & Repositories
+
+package "domain" #F4F2FB {
+    abstract class BaseEntity {
+        - id : Long
+        - createdAt : LocalDateTime
+        # onCreate() : void
+    }
+
+    class Admin {
+        - username : String
+        - fullName : String
+        - email : String
+        - title : String
+        - passwordHash : String
+        - enabled : boolean
+        - employees : List<Employee>
+    }
+
+    class Employee {
+        - username : String
+        - fullName : String
+        - email : String
+        - passwordHash : String
+        - department : Department
+        - position : String
+        - employmentType : EmploymentType
+        - salary : BigDecimal
+        - hireDate : LocalDate
+        - accountStatus : AccountStatus
+        - failedLoginAttempts : int
+        - lastLoginAt : LocalDateTime
+        - lastLoginIp : String
+        - admin : Admin
+        - leaveRequests : List<LeaveRequest>
+        - version : Long
+        + isBlocked() : boolean
+    }
+
+    class LeaveRequest {
+        - referenceNo : String
+        - employee : Employee
+        - type : LeaveType
+        - startDate : LocalDate
+        - endDate : LocalDate
+        - days : int
+        - status : LeaveStatus
+        - reason : String
+        - reviewedBy : Admin
+        - reviewedAt : LocalDateTime
+        + approve(admin, when) : void
+        + reject(admin, when) : void
+        + cancel() : void
+        + coversDate(date) : boolean
+    }
+
+    class AuditEvent {
+        - type : AuditEventType
+        - actorUsername : String
+        - employee : Employee
+        - amount : BigDecimal
+        - referenceNo : String
+        - message : String
+        - ipAddress : String
+    }
+
+    enum Role {
+        ADMIN
+        EMPLOYEE
+    }
+
+    enum AccountStatus {
+        ACTIVE
+        BLOCKED
+    }
+
+    enum Department {
+        ENGINEERING
+        SALES
+        MARKETING
+        FINANCE
+        OPERATIONS
+        HUMAN_RESOURCES
+        SUPPORT
+    }
+
+    enum EmploymentType {
+        FULL_TIME
+        PART_TIME
+        CONTRACT
+        INTERN
+    }
+
+    enum LeaveType {
+        ANNUAL
+        SICK
+        UNPAID
+        PARENTAL
+        OTHER
+    }
+
+    enum LeaveStatus {
+        PENDING
+        APPROVED
+        REJECTED
+        CANCELLED
+    }
+
+    enum AuditEventType {
+        REGISTER
+        LOGIN_SUCCESS
+        LOGIN_FAILED
+        LOGIN_BLOCKED
+        ADMIN_LOGIN
+        EMPLOYEE_UPDATED
+        SALARY_UPDATED
+        EMPLOYEE_UNLOCKED
+        LEAVE_REQUESTED
+        LEAVE_APPROVED
+        LEAVE_REJECTED
+        LEAVE_CANCELLED
+        EXPORT
+    }
+
+    BaseEntity <|-- Admin
+    BaseEntity <|-- Employee
+    BaseEntity <|-- LeaveRequest
+    BaseEntity <|-- AuditEvent
+
+    Admin "1" -- "0..*" Employee : manages\n(admin_id)
+    Employee "1" -- "0..*" LeaveRequest : requests
+    Admin "0..1" -- "0..*" LeaveRequest : reviews\n(reviewed_by_id)
+    Employee "0..1" -- "0..*" AuditEvent : employee events
+
+    Employee --> Department
+    Employee --> EmploymentType
+    Employee --> AccountStatus
+    LeaveRequest --> LeaveType
+    LeaveRequest --> LeaveStatus
+    AuditEvent --> AuditEventType
+    Admin ..> Role
+}
+
+package "repository" #F6F6FB {
+    interface AdminRepository {
+        + findByUsernameIgnoreCase(username) : Optional<Admin>
+        + findFirstByOrderByIdAsc() : Optional<Admin>
+    }
+
+    interface EmployeeRepository {
+        + findByIdForUpdate(id) : Optional<Employee>
+        + findAllByAdminIdOrderBySalaryDesc(adminId) : List<Employee>
+        + countByAdminId(adminId) : long
+        + findAll(spec, pageable) : Page<Employee>
+    }
+
+    interface LeaveRequestRepository {
+        + findByIdForUpdate(id) : Optional<LeaveRequest>
+        + countOverlapping(employeeId, start, end, statuses) : long
+        + findApprovedOnDate(adminId, date, status) : List<LeaveRequest>
+        + findAll(spec, pageable) : Page<LeaveRequest>
+    }
+
+    interface AuditEventRepository {
+        + findAllNewest(pageable) : Page<AuditEvent>
+        + findEmployeeLoginsInRange(type, from, to, pageable) : Page<AuditEvent>
+    }
+
+    class EmployeeSpecifications {
+        + {static} belongsToAdmin(adminId) : Specification<Employee>
+        + {static} matches(text) : Specification<Employee>
+        + {static} hasDepartment(department) : Specification<Employee>
+        + {static} hasStatus(status) : Specification<Employee>
+    }
+
+    class LeaveSpecifications {
+        + {static} belongsToAdmin(adminId) : Specification<LeaveRequest>
+        + {static} hasStatus(status) : Specification<LeaveRequest>
+        + {static} hasType(type) : Specification<LeaveRequest>
+        + {static} approvedOn(date) : Specification<LeaveRequest>
+    }
+}
+
+AdminRepository ..> Admin
+EmployeeRepository ..> Employee
+LeaveRequestRepository ..> LeaveRequest
+AuditEventRepository ..> AuditEvent
+EmployeeRepository ..> EmployeeSpecifications
+LeaveRequestRepository ..> LeaveSpecifications
+EmployeeRepository ..> Admin : INNER JOIN\n(admin_id)
+@enduml

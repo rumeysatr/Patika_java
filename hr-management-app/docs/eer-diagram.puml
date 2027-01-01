@@ -1,0 +1,91 @@
+@startuml
+!pragma layout smetana
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 6
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 11
+skinparam linetype ortho
+hide circle
+hide methods
+
+title PatikaHR — Database EER Diagram (H2 / PostgreSQL)
+
+entity "ADMINS" as admins #F4F2FB {
+    * id : BIGINT <<PK, IDENTITY>>
+    --
+    * username : VARCHAR(50) <<UNIQUE>>
+    * full_name : VARCHAR(120)
+    * email : VARCHAR(120) <<UNIQUE>>
+    title : VARCHAR(100)
+    * password_hash : VARCHAR(100)
+    * enabled : BOOLEAN
+    * created_at : TIMESTAMP
+}
+
+entity "EMPLOYEES" as employees #FFF8EC {
+    * id : BIGINT <<PK, IDENTITY>>
+    --
+    * username : VARCHAR(50) <<UNIQUE>>
+    * full_name : VARCHAR(120)
+    * email : VARCHAR(120) <<UNIQUE>>
+    * password_hash : VARCHAR(100)
+    * department : VARCHAR(30) <<enum Department>>
+    * position : VARCHAR(100)
+    * employment_type : VARCHAR(20) <<enum EmploymentType>>
+    * salary : DECIMAL(19,2)
+    * hire_date : DATE
+    * account_status : VARCHAR(20) <<ACTIVE | BLOCKED>>
+    * failed_login_attempts : INT
+    last_login_at : TIMESTAMP
+    last_login_ip : VARCHAR(45)
+    * created_at : TIMESTAMP
+    * admin_id : BIGINT <<FK -> ADMINS.id>>
+    version : BIGINT
+}
+
+entity "LEAVE_REQUESTS" as leaves #EEF7F2 {
+    * id : BIGINT <<PK, IDENTITY>>
+    --
+    * reference_no : VARCHAR(40) <<UNIQUE>>
+    * employee_id : BIGINT <<FK -> EMPLOYEES.id>>
+    * type : VARCHAR(20) <<ANNUAL | SICK | UNPAID | PARENTAL | OTHER>>
+    * start_date : DATE
+    * end_date : DATE
+    * days : INT <<working days>>
+    * status : VARCHAR(20) <<PENDING | APPROVED | REJECTED | CANCELLED>>
+    reason : VARCHAR(500)
+    reviewed_by_id : BIGINT <<FK -> ADMINS.id, NULL>>
+    reviewed_at : TIMESTAMP
+    * created_at : TIMESTAMP
+}
+
+entity "AUDIT_EVENTS" as audits #F5F0FF {
+    * id : BIGINT <<PK, IDENTITY>>
+    --
+    * type : VARCHAR(40) <<enum AuditEventType>>
+    * actor_username : VARCHAR(60)
+    employee_id : BIGINT <<FK -> EMPLOYEES.id, NULL for admin events>>
+    amount : DECIMAL(19,2)
+    reference_no : VARCHAR(40)
+    * message : VARCHAR(500)
+    ip_address : VARCHAR(45)
+    * created_at : TIMESTAMP
+}
+
+admins ||--o{ employees : "1 : N  (admin_id)"
+employees ||--o{ leaves : "1 : N  (employee_id)"
+admins |o--o{ leaves : "0..1 : N  (reviewed_by_id)"
+employees |o--o{ audits : "0..1 : N  (employee_id)"
+
+note bottom of employees
+  Unique constraints are enforced both in the database
+  and in AuthService / EmployeeService. Passwords are
+  stored as BCrypt hashes only.
+end note
+
+note bottom of leaves
+  Working days are counted Monday-Friday in the service
+  layer; the value is stored to keep history stable.
+end note
+@enduml

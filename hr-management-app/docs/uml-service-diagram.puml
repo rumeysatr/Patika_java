@@ -1,0 +1,162 @@
+@startuml
+!pragma layout smetana
+skinparam backgroundColor #FFFFFF
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam roundcorner 6
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 11
+skinparam classFontStyle bold
+skinparam packageStyle rectangle
+skinparam linetype ortho
+skinparam nodesep 26
+skinparam ranksep 30
+
+title PatikaHR — UML Class Diagram: Service Layer
+
+package "service" #FFF8EC {
+    class AuthService {
+        + MAX_LOGIN_ATTEMPTS : int = 3
+        + register(command, ip) : Employee
+        + recordFailedLogin(username, ip) : LoginOutcome
+        + recordSuccessfulLogin(username, ip) : void
+    }
+
+    class EmployeeService {
+        + getEmployeeDetail(employeeId) : EmployeeDetail
+        + findEmployeeViews(adminId, query, department, status, pageable) : Page<EmployeeSummary>
+        + updateEmployee(command, adminUsername, ip) : void
+        + unlockEmployee(employeeId, adminUsername, ip) : void
+        + exportRecords(adminId) : List<EmployeeFileRecord>
+        + findPayrollEmployees(adminId) : List<EmployeeSummary>
+    }
+
+    class LeaveService {
+        + requestLeave(employeeId, command, ip) : LeaveRequest
+        + cancelLeave(leaveId, employeeId, ip) : LeaveRequest
+        + approveLeave(leaveId, adminUsername, ip) : LeaveRequest
+        + rejectLeave(leaveId, adminUsername, ip) : LeaveRequest
+        + findLeavesForAdmin(adminId, status, type, pageable) : Page<LeaveView>
+        + findTodayLeaves(adminId, date, pageable) : Page<LeaveView>
+        + findLeavesForEmployee(employeeId, status, pageable) : Page<LeaveView>
+        + countPendingForAdmin(adminId) : long
+    }
+
+    class PayrollService {
+        + summary(adminId) : PayrollSummary
+    }
+
+    class DashboardService {
+        + employeeDashboard(employeeId) : EmployeeDashboard
+        + adminDashboard(adminId) : AdminDashboard
+    }
+
+    class AuditService {
+        + recordRegistration(employee, ip) : AuditEvent
+        + recordLoginSuccess(employee, ip) : AuditEvent
+        + recordLeaveRequested(leave, ip) : AuditEvent
+        + recordLeaveApproved(leave, admin, ip) : AuditEvent
+        + findAudits(type, pageable) : Page<AuditView>
+        + findTodayEmployeeLogins(pageable) : Page<LoginEventView>
+    }
+
+    class ViewMapper {
+        + toEmployeeSummary(employee) : EmployeeSummary
+        + toEmployeeDetail(employee, stats...) : EmployeeDetail
+        + toLeaveView(leave) : LeaveView
+        + toAuditView(event) : AuditView
+        + toEmployeeFileRecord(employee) : EmployeeFileRecord
+        + toLeaveFileRecord(leave) : LeaveFileRecord
+    }
+
+    class LeaveReferenceGenerator {
+        + next() : String
+    }
+
+    interface FileStorageService {
+        + appendEmployeeRecord(record) : void
+        + appendLeaveRecord(record) : void
+        + readEmployeeRecords() : List<String>
+        + readLeaveRecords() : List<String>
+    }
+
+    class CsvFileStorageService
+    class FilePersistenceListener {
+        + onEmployeeRegistered(event) : void
+        + onLeaveChanged(event) : void
+    }
+
+    class EmployeeRegisteredEvent
+    class LeaveChangedEvent
+}
+
+package "service.policy" #EEF7F2 {
+    interface LeavePolicy {
+        + type() : LeaveType
+        + validate(context) : void
+    }
+
+    abstract class AbstractLeavePolicy {
+        - type : LeaveType
+        + validate(context) : void
+        # maxWorkingDays() : int
+        # requiresReason() : boolean
+        # validateTypeSpecific(context) : void
+    }
+
+    class AnnualLeavePolicy
+    class SickLeavePolicy
+    class UnpaidLeavePolicy
+    class ParentalLeavePolicy
+    class OtherLeavePolicy
+
+    class LeavePolicyFactory {
+        - policies : Map<LeaveType, LeavePolicy>
+        + get(type) : LeavePolicy
+    }
+
+    LeavePolicy <|.. AbstractLeavePolicy
+    AbstractLeavePolicy <|-- AnnualLeavePolicy
+    AbstractLeavePolicy <|-- SickLeavePolicy
+    AbstractLeavePolicy <|-- UnpaidLeavePolicy
+    AbstractLeavePolicy <|-- ParentalLeavePolicy
+    AbstractLeavePolicy <|-- OtherLeavePolicy
+    LeavePolicyFactory o-- "5" LeavePolicy
+}
+
+package "service.export" #F5F0FF {
+    abstract class AbstractCsvExporter<T> {
+        + export(writer, records) : void
+        # header() : String
+        # row(record) : String
+        # escape(value) : String
+    }
+
+    class EmployeeCsvExporter
+    class LeaveCsvExporter
+
+    AbstractCsvExporter <|-- EmployeeCsvExporter
+    AbstractCsvExporter <|-- LeaveCsvExporter
+}
+
+AuthService --> AuditService
+AuthService ..> EmployeeRegisteredEvent
+EmployeeService --> AuditService
+EmployeeService --> ViewMapper
+LeaveService --> AuditService
+LeaveService --> ViewMapper
+LeaveService --> LeavePolicyFactory
+LeaveService --> LeaveReferenceGenerator
+LeaveService ..> LeaveChangedEvent
+PayrollService --> ViewMapper
+DashboardService --> LeaveService
+DashboardService --> PayrollService
+DashboardService --> AuditService
+DashboardService --> ViewMapper
+AuditService --> ViewMapper
+CsvFileStorageService ..|> FileStorageService
+FilePersistenceListener --> FileStorageService
+FilePersistenceListener ..> EmployeeRegisteredEvent
+FilePersistenceListener ..> LeaveChangedEvent
+LeavePolicyFactory --> LeavePolicy
+@enduml

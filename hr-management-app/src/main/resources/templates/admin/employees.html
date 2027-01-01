@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head(${pageTitle})}"></head>
+<body class="app-body">
+<div class="app-shell">
+    <aside th:replace="~{fragments/sidebar :: sidebar('admin', 'employees')}"></aside>
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <div class="app-main">
+        <header th:replace="~{fragments/topbar :: topbar(${currentUserDisplayName}, 'İnsan Kaynakları', 'admin')}"></header>
+
+        <main class="app-content">
+            <div th:replace="~{fragments/flash :: flash}"></div>
+
+            <section class="page-intro">
+                <div>
+                    <span class="eyebrow">Çalışan Yönetimi</span>
+                    <h2>Çalışanlar</h2>
+                    <p>Çalışan bilgileri, maaşlar ve hesap durumları tek tabloda.</p>
+                </div>
+                <div class="page-intro-actions">
+                    <a th:href="@{/admin/export/employees.csv}" class="btn btn-soft">
+                        <i class="bi bi-filetype-csv"></i> CSV İndir
+                    </a>
+                </div>
+            </section>
+
+            <section class="panel">
+                <div class="panel-header panel-header-wrap">
+                    <div>
+                        <h3>Çalışan Listesi</h3>
+                        <p th:text="|Toplam ${employees.totalElements} çalışan · admin tablosuna INNER JOIN ile bağlı|">Toplam 0 çalışan</p>
+                    </div>
+                    <form th:action="@{/admin/employees}" method="get" class="filter-bar">
+                        <div class="filter-field filter-search">
+                            <label class="visually-hidden" for="query">Çalışan ara</label>
+                            <i class="bi bi-search"></i>
+                            <input type="search" id="query" name="query" class="form-control form-control-sm"
+                                   placeholder="Ad, kullanıcı adı, e-posta" th:value="${query}">
+                        </div>
+                        <div class="filter-field">
+                            <label class="visually-hidden" for="department">Departman</label>
+                            <select id="department" name="department" class="form-select form-select-sm">
+                                <option value="" th:selected="${selectedDepartment == null}">Tüm departmanlar</option>
+                                <option th:each="d : ${departments}" th:value="${d.name()}"
+                                        th:text="${d.label}" th:selected="${selectedDepartment == d}">Yazılım</option>
+                            </select>
+                        </div>
+                        <div class="filter-field">
+                            <label class="visually-hidden" for="status">Durum</label>
+                            <select id="status" name="status" class="form-select form-select-sm">
+                                <option value="" th:selected="${selectedStatus == null}">Tüm durumlar</option>
+                                <option th:each="s : ${statuses}" th:value="${s.name()}"
+                                        th:text="${s.label}" th:selected="${selectedStatus == s}">Aktif</option>
+                            </select>
+                        </div>
+                        <div class="filter-field">
+                            <label class="visually-hidden" for="size">Sayfa boyutu</label>
+                            <select id="size" name="size" class="form-select form-select-sm">
+                                <option value="5" th:selected="${size == 5}">5 / sayfa</option>
+                                <option value="10" th:selected="${size == 10}">10 / sayfa</option>
+                                <option value="20" th:selected="${size == 20}">20 / sayfa</option>
+                                <option value="50" th:selected="${size == 50}">50 / sayfa</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-sm btn-brand">Ara</button>
+                        <a th:href="@{/admin/employees}" class="btn btn-sm btn-soft" title="Filtreleri temizle">
+                            <i class="bi bi-x-lg"></i>
+                        </a>
+                    </form>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table app-table align-middle mb-0">
+                        <thead>
+                        <tr>
+                            <th>Çalışan</th>
+                            <th>Departman / Pozisyon</th>
+                            <th>Çalışma Türü</th>
+                            <th class="text-end">Maaş</th>
+                            <th>İşe Giriş</th>
+                            <th>Durum</th>
+                            <th class="text-end">İşlemler</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="e : ${employees.content}">
+                            <td>
+                                <div class="customer-cell">
+                                    <span class="mini-avatar" th:text="${#strings.substring(e.fullName, 0, 1)}">E</span>
+                                    <div>
+                                        <strong th:text="${e.fullName}">Elif Şahin</strong>
+                                        <small th:text="|@${e.username} · #${e.id}|">@elif · #1</small>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                <span class="cell-strong" th:text="${e.departmentLabel}">Yazılım</span>
+                                <small class="cell-sub" th:text="${e.position}">Kıdemli Yazılım Geliştirici</small>
+                            </td>
+                            <td><span class="badge-soft badge-muted" th:text="${e.employmentTypeLabel}">Tam Zamanlı</span></td>
+                            <td class="text-end text-nowrap"><strong th:text="${@money.format(e.salary)}">₺85.000,00</strong></td>
+                            <td class="text-nowrap" th:text="${#temporals.format(e.hireDate, 'dd MMM yyyy')}">01 Oca 2024</td>
+                            <td>
+                                <span class="badge-soft"
+                                      th:classappend="${e.accountStatus.name() == 'ACTIVE'} ? ' badge-success' : ' badge-danger'"
+                                      th:text="${e.statusLabel}">Aktif</span>
+                                <small class="cell-sub d-block" th:if="${e.accountStatus.name() == 'BLOCKED'}"
+                                       th:text="|${e.failedLoginAttempts} hatalı deneme|">3 hatalı deneme</small>
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <a th:href="@{/admin/employees/{id}(id=${e.id})}" class="btn btn-sm btn-soft">
+                                    <i class="bi bi-eye"></i> Detay
+                                </a>
+                                <a th:href="@{/admin/employees/{id}/edit(id=${e.id})}" class="btn btn-sm btn-soft">
+                                    <i class="bi bi-pencil"></i> Düzenle
+                                </a>
+                            </td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(employees.content)}">
+                            <td colspan="7">
+                                <div class="empty-state">
+                                    <i class="bi bi-search"></i>
+                                    <strong>Çalışan bulunamadı</strong>
+                                    <span>Filtreleri değiştirip tekrar deneyin.</span>
+                                </div>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div th:replace="~{fragments/pagination :: pagination(${employees}, '/admin/employees', ${size}, ${query != null ? query : ''}, ${selectedDepartment != null ? selectedDepartment.name() : ''}, ${selectedStatus != null ? selectedStatus.name() : ''}, '')}"></div>
+            </section>
+        </main>
+
+        <footer class="app-footer">
+            <span>PatikaHR · Spring Boot İK projesi</span>
+            <span>© 2027</span>
+        </footer>
+    </div>
+</div>
+<div th:replace="~{fragments/scripts :: scripts}"></div>
+</body>
+</html>

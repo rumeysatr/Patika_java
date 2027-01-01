@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head(${pageTitle})}"></head>
+<body class="app-body">
+<div class="app-shell">
+    <aside th:replace="~{fragments/sidebar :: sidebar('admin', 'leaves')}"></aside>
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <div class="app-main">
+        <header th:replace="~{fragments/topbar :: topbar(${currentUserDisplayName}, 'İnsan Kaynakları', 'admin')}"></header>
+
+        <main class="app-content">
+            <div th:replace="~{fragments/flash :: flash}"></div>
+
+            <section class="page-intro">
+                <div>
+                    <span class="eyebrow">İzin Yönetimi</span>
+                    <h2>İzin Talepleri</h2>
+                    <p>Çalışanların izin taleplerini inceleyin, onaylayın veya reddedin.</p>
+                </div>
+                <div class="page-intro-actions">
+                    <a th:href="@{/admin/export/leaves.csv}" class="btn btn-soft">
+                        <i class="bi bi-filetype-csv"></i> CSV İndir
+                    </a>
+                    <a th:href="@{/admin/leaves/today}" class="btn btn-brand">
+                        <i class="bi bi-calendar-day"></i> Bugün İzinde
+                    </a>
+                </div>
+            </section>
+
+            <section class="panel">
+                <div class="panel-header panel-header-wrap">
+                    <div>
+                        <h3>Tüm Talepler</h3>
+                        <p th:text="|Toplam ${leaves.totalElements} izin talebi|">Toplam 0 izin talebi</p>
+                    </div>
+                    <form th:action="@{/admin/leaves}" method="get" class="filter-bar">
+                        <div class="filter-field">
+                            <label class="visually-hidden" for="status">Durum</label>
+                            <select id="status" name="status" class="form-select form-select-sm auto-submit-select">
+                                <option value="" th:selected="${selectedStatus == null}">Tüm durumlar</option>
+                                <option th:each="s : ${statuses}" th:value="${s.name()}"
+                                        th:text="${s.label}" th:selected="${selectedStatus == s}">Bekliyor</option>
+                            </select>
+                        </div>
+                        <div class="filter-field">
+                            <label class="visually-hidden" for="type">İzin türü</label>
+                            <select id="type" name="type" class="form-select form-select-sm auto-submit-select">
+                                <option value="" th:selected="${selectedType == null}">Tüm türler</option>
+                                <option th:each="t : ${types}" th:value="${t.name()}"
+                                        th:text="${t.label}" th:selected="${selectedType == t}">Yıllık İzin</option>
+                            </select>
+                        </div>
+                        <div class="filter-field">
+                            <label class="visually-hidden" for="size">Sayfa boyutu</label>
+                            <select id="size" name="size" class="form-select form-select-sm auto-submit-select">
+                                <option value="5" th:selected="${size == 5}">5 / sayfa</option>
+                                <option value="10" th:selected="${size == 10}">10 / sayfa</option>
+                                <option value="20" th:selected="${size == 20}">20 / sayfa</option>
+                                <option value="50" th:selected="${size == 50}">50 / sayfa</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-sm btn-soft">
+                            <i class="bi bi-funnel"></i> Filtrele
+                        </button>
+                        <a th:href="@{/admin/leaves}" class="btn btn-sm btn-soft" title="Filtreleri temizle">
+                            <i class="bi bi-x-lg"></i>
+                        </a>
+                    </form>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table app-table align-middle mb-0">
+                        <thead>
+                        <tr>
+                            <th>Talep No</th>
+                            <th>Çalışan</th>
+                            <th>Tür</th>
+                            <th>Tarih Aralığı</th>
+                            <th class="text-end">Gün</th>
+                            <th>Durum</th>
+                            <th>Açıklama</th>
+                            <th class="text-end">İşlem</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="leave : ${leaves.content}">
+                            <td><code class="ref-code" th:text="${leave.referenceNo}">LV-...</code></td>
+                            <td>
+                                <div class="customer-cell">
+                                    <span class="mini-avatar" th:text="${#strings.substring(leave.employeeName, 0, 1)}">E</span>
+                                    <div>
+                                        <a class="table-link" th:href="@{/admin/employees/{id}(id=${leave.employeeId})}">
+                                            <strong th:text="${leave.employeeName}">Elif Şahin</strong>
+                                        </a>
+                                        <small th:text="${leave.departmentLabel}">Yazılım</small>
+                                    </div>
+                                </div>
+                            </td>
+                            <td><span class="type-pill" th:text="${leave.typeLabel}">Yıllık İzin</span></td>
+                            <td class="text-nowrap">
+                                <span th:text="${#temporals.format(leave.startDate, 'dd MMM yyyy')}">01 Oca 2027</span>
+                                <span class="date-arrow">→</span>
+                                <span th:text="${#temporals.format(leave.endDate, 'dd MMM yyyy')}">05 Oca 2027</span>
+                            </td>
+                            <td class="text-end"><strong th:text="${leave.days}">3</strong></td>
+                            <td>
+                                <span class="badge-soft"
+                                      th:classappend="${leave.status.name() == 'APPROVED' ? ' badge-success' : (leave.status.name() == 'PENDING' ? ' badge-warning' : (leave.status.name() == 'REJECTED' ? ' badge-danger' : ' badge-muted'))}"
+                                      th:text="${leave.statusLabel}">Bekliyor</span>
+                                <small class="cell-sub d-block" th:if="${leave.reviewedByName != null}"
+                                       th:text="|${leave.reviewedByName}|">—</small>
+                            </td>
+                            <td class="audit-message" th:text="${leave.reason != null ? leave.reason : '—'}">Açıklama</td>
+                            <td class="text-end text-nowrap">
+                                <th:block th:if="${leave.status.name() == 'PENDING'}">
+                                    <form th:action="@{/admin/leaves/{id}/approve(id=${leave.id})}" method="post"
+                                          class="d-inline" data-confirm="Bu izin talebini onaylamak istediğinize emin misiniz?">
+                                        <button type="submit" class="btn btn-sm btn-soft-success">
+                                            <i class="bi bi-check2"></i> Onayla
+                                        </button>
+                                    </form>
+                                    <form th:action="@{/admin/leaves/{id}/reject(id=${leave.id})}" method="post"
+                                          class="d-inline" data-confirm="Bu izin talebini reddetmek istediğinize emin misiniz?">
+                                        <button type="submit" class="btn btn-sm btn-soft-danger">
+                                            <i class="bi bi-x-lg"></i> Reddet
+                                        </button>
+                                    </form>
+                                </th:block>
+                                <span th:if="${leave.status.name() != 'PENDING'}" class="text-muted">—</span>
+                            </td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(leaves.content)}">
+                            <td colspan="8">
+                                <div class="empty-state">
+                                    <i class="bi bi-calendar2-x"></i>
+                                    <strong>Kayıt bulunamadı</strong>
+                                    <span>Seçtiğiniz filtrelere uygun izin talebi yok.</span>
+                                </div>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div th:replace="~{fragments/pagination :: pagination(${leaves}, '/admin/leaves', ${size}, '', '', ${selectedStatus != null ? selectedStatus.name() : ''}, ${selectedType != null ? selectedType.name() : ''})}"></div>
+            </section>
+        </main>
+
+        <footer class="app-footer">
+            <span>PatikaHR · Spring Boot İK projesi</span>
+            <span>© 2027</span>
+        </footer>
+    </div>
+</div>
+<div th:replace="~{fragments/scripts :: scripts}"></div>
+</body>
+</html>

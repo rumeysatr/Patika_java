@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head(${pageTitle})}"></head>
+<body class="app-body">
+<div class="app-shell">
+    <aside th:replace="~{fragments/sidebar :: sidebar('admin', 'today')}"></aside>
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <div class="app-main">
+        <header th:replace="~{fragments/topbar :: topbar(${currentUserDisplayName}, 'İnsan Kaynakları', 'admin')}"></header>
+
+        <main class="app-content">
+            <div th:replace="~{fragments/flash :: flash}"></div>
+
+            <section class="page-intro">
+                <div>
+                    <span class="eyebrow">Günlük Takip</span>
+                    <h2>Bugün izinde olan çalışanlar</h2>
+                    <p th:text="|${todayLabel} · Bugünü kapsayan onaylı izinler.|">01 Ocak 2027</p>
+                </div>
+                <div class="page-intro-actions">
+                    <a th:href="@{/admin/leaves}" class="btn btn-soft">
+                        <i class="bi bi-calendar2-check"></i> Tüm İzin Talepleri
+                    </a>
+                </div>
+            </section>
+
+            <section class="panel">
+                <div class="panel-header">
+                    <div>
+                        <h3>İzinde Olanlar</h3>
+                        <p th:text="|Bugün toplam ${leaves.totalElements} çalışan izinde|">Bugün toplam 0 çalışan izinde</p>
+                    </div>
+                    <span class="badge-soft badge-info"><i class="bi bi-calendar-day"></i> Bugün</span>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table app-table align-middle mb-0">
+                        <thead>
+                        <tr>
+                            <th>Çalışan</th>
+                            <th>Departman</th>
+                            <th>Tür</th>
+                            <th>Başlangıç</th>
+                            <th>Bitiş</th>
+                            <th class="text-end">İş Günü</th>
+                            <th>Açıklama</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="leave : ${leaves.content}">
+                            <td>
+                                <div class="customer-cell">
+                                    <span class="mini-avatar" th:text="${#strings.substring(leave.employeeName, 0, 1)}">E</span>
+                                    <div>
+                                        <a class="table-link" th:href="@{/admin/employees/{id}(id=${leave.employeeId})}">
+                                            <strong th:text="${leave.employeeName}">Elif Şahin</strong>
+                                        </a>
+                                        <small th:text="|#${leave.employeeId}|">#1</small>
+                                    </div>
+                                </div>
+                            </td>
+                            <td th:text="${leave.departmentLabel}">Yazılım</td>
+                            <td><span class="type-pill" th:text="${leave.typeLabel}">Yıllık İzin</span></td>
+                            <td class="text-nowrap" th:text="${#temporals.format(leave.startDate, 'dd MMM yyyy')}">01 Oca 2027</td>
+                            <td class="text-nowrap" th:text="${#temporals.format(leave.endDate, 'dd MMM yyyy')}">05 Oca 2027</td>
+                            <td class="text-end"><strong th:text="${leave.days}">3</strong></td>
+                            <td class="audit-message" th:text="${leave.reason != null ? leave.reason : '—'}">—</td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(leaves.content)}">
+                            <td colspan="7">
+                                <div class="empty-state">
+                                    <i class="bi bi-calendar-check"></i>
+                                    <strong>Bugün izinde olan çalışan yok</strong>
+                                    <span>Onaylı izinler bugünü kapsadığında burada listelenir.</span>
+                                </div>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div th:replace="~{fragments/pagination :: pagination(${leaves}, '/admin/leaves/today', ${size}, '', '', '', '')}"></div>
+            </section>
+        </main>
+
+        <footer class="app-footer">
+            <span>PatikaHR · Spring Boot İK projesi</span>
+            <span>© 2027</span>
+        </footer>
+    </div>
+</div>
+<div th:replace="~{fragments/scripts :: scripts}"></div>
+</body>
+</html>
