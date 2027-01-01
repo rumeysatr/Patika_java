@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head(${pageTitle})}"></head>
+<body class="app-body">
+<div class="app-shell">
+    <aside th:replace="~{fragments/sidebar :: sidebar('seeker', 'jobs')}"></aside>
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <div class="app-main">
+        <header th:replace="~{fragments/topbar :: topbar(${currentUserDisplayName}, 'İş Arayan', 'seeker')}"></header>
+
+        <main class="app-content">
+            <div th:replace="~{fragments/flash :: flash}"></div>
+
+            <section class="page-intro">
+                <div>
+                    <span class="eyebrow">İş İlanları</span>
+                    <h2>Aranılan özellikler ve açık pozisyonlar</h2>
+                    <p>İlanları filtreleyin; “sadece bana uygun” seçeneğiyle yalnızca karşıladığınız şartları listeleyin.</p>
+                </div>
+                <div class="page-intro-actions">
+                    <a th:href="@{/seeker/applications}" class="btn btn-soft">
+                        <i class="bi bi-send-check"></i> Başvurularım
+                    </a>
+                </div>
+            </section>
+
+            <section class="panel filter-panel">
+                <form th:action="@{/seeker/jobs}" method="get" class="filter-grid">
+                    <div class="filter-field filter-search">
+                        <label class="form-label" for="query">Anahtar kelime</label>
+                        <div class="input-icon">
+                            <i class="bi bi-search"></i>
+                            <input type="search" id="query" name="query" class="form-control form-control-sm"
+                                   placeholder="İlan başlığı, açıklama veya yetenek" th:value="${query}">
+                        </div>
+                    </div>
+                    <div class="filter-field">
+                        <label class="form-label" for="field">Alan</label>
+                        <select id="field" name="field" class="form-select form-select-sm">
+                            <option value="" th:selected="${selectedField == null}">Tüm alanlar</option>
+                            <option th:each="f : ${fields}" th:value="${f.name()}"
+                                    th:text="${f.label}" th:selected="${selectedField == f}">Yazılım</option>
+                        </select>
+                    </div>
+                    <div class="filter-field">
+                        <label class="form-label" for="city">Şehir</label>
+                        <select id="city" name="city" class="form-select form-select-sm">
+                            <option value="" th:selected="${selectedCity == null}">Tüm şehirler</option>
+                            <option th:each="c : ${cities}" th:value="${c.name()}"
+                                    th:text="${c.label}" th:selected="${selectedCity == c}">İstanbul</option>
+                        </select>
+                    </div>
+                    <div class="filter-field">
+                        <label class="form-label" for="employmentType">Çalışma türü</label>
+                        <select id="employmentType" name="employmentType" class="form-select form-select-sm">
+                            <option value="" th:selected="${selectedEmploymentType == null}">Tüm türler</option>
+                            <option th:each="t : ${employmentTypes}" th:value="${t.name()}"
+                                    th:text="${t.label}" th:selected="${selectedEmploymentType == t}">Tam Zamanlı</option>
+                        </select>
+                    </div>
+                    <div class="filter-field">
+                        <label class="form-label" for="size">Sayfa boyutu</label>
+                        <select id="size" name="size" class="form-select form-select-sm">
+                            <option value="5" th:selected="${size == 5}">5 / sayfa</option>
+                            <option value="10" th:selected="${size == 10}">10 / sayfa</option>
+                            <option value="20" th:selected="${size == 20}">20 / sayfa</option>
+                            <option value="50" th:selected="${size == 50}">50 / sayfa</option>
+                        </select>
+                    </div>
+                    <div class="filter-field filter-check">
+                        <label class="check-pill" for="suitable">
+                            <input type="checkbox" id="suitable" name="suitable" value="true"
+                                   th:checked="${suitable}" class="auto-submit-check">
+                            <span><i class="bi bi-stars"></i> Sadece bana uygun ilanlar</span>
+                        </label>
+                    </div>
+                    <div class="filter-actions">
+                        <button type="submit" class="btn btn-sm btn-brand">
+                            <i class="bi bi-funnel"></i> Filtrele
+                        </button>
+                        <a th:href="@{/seeker/jobs}" class="btn btn-sm btn-soft" title="Filtreleri temizle">
+                            <i class="bi bi-x-lg"></i>
+                        </a>
+                    </div>
+                </form>
+            </section>
+
+            <div class="result-line">
+                <span th:text="|${jobs.totalElements} açık ilan bulundu|">0 açık ilan bulundu</span>
+                <span th:if="${suitable}" class="badge-soft badge-info"><i class="bi bi-stars"></i> Uygunluk filtresi açık</span>
+            </div>
+
+            <div class="job-list" th:if="${!#lists.isEmpty(jobs.content)}">
+                <th:block th:each="job : ${jobs.content}">
+                    <div th:replace="~{fragments/job-card :: jobCard(${job})}"></div>
+                </th:block>
+            </div>
+            <div th:if="${#lists.isEmpty(jobs.content)}" class="panel">
+                <div class="empty-state">
+                    <i class="bi bi-search"></i>
+                    <strong>İlan bulunamadı</strong>
+                    <span>Filtreleri değiştirip tekrar deneyin veya “sadece bana uygun” seçeneğini kapatın.</span>
+                </div>
+            </div>
+
+            <div th:replace="~{fragments/pagination :: pagination(${jobs}, '/seeker/jobs', ${size}, ${filterQuery})}"></div>
+        </main>
+
+        <footer class="app-footer">
+            <span>PatikaJobs · Spring Boot iş bulma projesi</span>
+            <span>© 2027</span>
+        </footer>
+    </div>
+</div>
+<div th:replace="~{fragments/scripts :: scripts}"></div>
+</body>
+</html>

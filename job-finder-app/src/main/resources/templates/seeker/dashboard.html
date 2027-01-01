@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head(${pageTitle})}"></head>
+<body class="app-body">
+<div class="app-shell">
+    <aside th:replace="~{fragments/sidebar :: sidebar('seeker', 'dashboard')}"></aside>
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <div class="app-main">
+        <header th:replace="~{fragments/topbar :: topbar(${currentUserDisplayName}, 'İş Arayan', 'seeker')}"></header>
+
+        <main class="app-content">
+            <div th:replace="~{fragments/flash :: flash}"></div>
+
+            <section class="hero-panel">
+                <div class="hero-panel-info">
+                    <span class="eyebrow eyebrow-light">İş Arayan Portalı</span>
+                    <h2>Merhaba, <span th:text="${dashboard.fullName}">Ayşe Yılmaz</span></h2>
+                    <p class="hero-meta">
+                        <span th:text="${dashboard.fieldLabel}">Yazılım</span>
+                        <span class="dot-sep">·</span>
+                        <span th:text="${dashboard.cityLabel}">İstanbul</span>
+                    </p>
+                    <div class="hero-chips">
+                        <span class="hero-chip"><i class="bi bi-bar-chart"></i><span th:text="|${dashboard.experienceYears} yıl deneyim|">5 yıl deneyim</span></span>
+                        <span class="hero-chip"><i class="bi bi-mortarboard"></i><span th:text="${dashboard.educationLabel}">Lisans</span></span>
+                        <span class="hero-chip"><i class="bi bi-shield"></i><span th:text="|Askerlik: ${dashboard.militaryLabel}|">Askerlik: Yapıldı</span></span>
+                    </div>
+                    <div class="hero-actions">
+                        <a th:href="@{/seeker/jobs}" class="btn btn-amber">
+                            <i class="bi bi-briefcase"></i> İş İlanlarını Gör
+                        </a>
+                        <a th:href="@{/seeker/profile}" class="btn btn-ghost-light">
+                            <i class="bi bi-person-gear"></i> Profilimi Güncelle
+                        </a>
+                    </div>
+                </div>
+                <div class="hero-stat-card">
+                    <span class="hero-stat-label">Aktif Başvuru</span>
+                    <strong th:text="${dashboard.activeApplicationCount}">2</strong>
+                    <small>İnceleniyor veya bekliyor</small>
+                    <div class="hero-stat-meta">
+                        <i class="bi bi-send-check"></i>
+                        <span th:text="|Toplam ${dashboard.applicationCount} başvuru|">Toplam 2 başvuru</span>
+                    </div>
+                </div>
+            </section>
+
+            <div class="row g-3 mt-1">
+                <div class="col-md-4">
+                    <div class="stat-card">
+                        <span class="stat-icon stat-icon-teal"><i class="bi bi-send-check"></i></span>
+                        <div class="stat-body">
+                            <span class="stat-label">Toplam Başvuru</span>
+                            <strong class="stat-value" th:text="${dashboard.applicationCount}">2</strong>
+                            <small class="stat-note">Tüm zamanlar</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="stat-card">
+                        <span class="stat-icon stat-icon-amber"><i class="bi bi-hourglass-split"></i></span>
+                        <div class="stat-body">
+                            <span class="stat-label">Aktif Başvuru</span>
+                            <strong class="stat-value" th:text="${dashboard.activeApplicationCount}">2</strong>
+                            <small class="stat-note">Bekleyen veya incelenen</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="stat-card">
+                        <span class="stat-icon stat-icon-green"><i class="bi bi-check2-circle"></i></span>
+                        <div class="stat-body">
+                            <span class="stat-label">Kabul Edilen</span>
+                            <strong class="stat-value" th:text="${dashboard.acceptedApplicationCount}">0</strong>
+                            <small class="stat-note">Olumlu sonuçlanan</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-4 mt-1">
+                <div class="col-xl-8">
+                    <section class="panel h-100">
+                        <div class="panel-header">
+                            <div>
+                                <h3>Sana Uygun İlanlar</h3>
+                                <p>Profilinle en yüksek uygunluk puanına sahip açık ilanlar</p>
+                            </div>
+                            <a th:href="@{/seeker/jobs}" class="btn btn-sm btn-soft">
+                                Tüm İlanlar <i class="bi bi-arrow-right"></i>
+                            </a>
+                        </div>
+                        <div class="job-list-compact" th:if="${!#lists.isEmpty(dashboard.recommendedJobs)}">
+                            <th:block th:each="job : ${dashboard.recommendedJobs}">
+                                <div th:replace="~{fragments/job-card :: jobCard(${job})}"></div>
+                            </th:block>
+                        </div>
+                        <div th:if="${#lists.isEmpty(dashboard.recommendedJobs)}" class="empty-state">
+                            <i class="bi bi-briefcase"></i>
+                            <strong>Açık ilan bulunamadı</strong>
+                            <span>Yeni ilanlar yayınlandığında burada görünecek.</span>
+                        </div>
+                    </section>
+                </div>
+
+                <div class="col-xl-4">
+                    <section class="panel">
+                        <div class="panel-header">
+                            <div>
+                                <h3>Profil Özeti</h3>
+                                <p>Şirketlerin gördüğü bilgiler</p>
+                            </div>
+                        </div>
+                        <dl class="info-list">
+                            <div>
+                                <dt>Alan</dt>
+                                <dd th:text="${dashboard.fieldLabel}">Yazılım</dd>
+                            </div>
+                            <div>
+                                <dt>Şehir</dt>
+                                <dd th:text="${dashboard.cityLabel}">İstanbul</dd>
+                            </div>
+                            <div>
+                                <dt>Deneyim</dt>
+                                <dd th:text="|${dashboard.experienceYears} yıl|">5 yıl</dd>
+                            </div>
+                            <div>
+                                <dt>Eğitim</dt>
+                                <dd th:text="${dashboard.educationLabel}">Lisans</dd>
+                            </div>
+                            <div>
+                                <dt>Askerlik</dt>
+                                <dd th:text="${dashboard.militaryLabel}">Yapıldı</dd>
+                            </div>
+                            <div>
+                                <dt>Son giriş</dt>
+                                <dd th:text="${dashboard.lastLoginAt != null ? #temporals.format(dashboard.lastLoginAt, 'dd MMM yyyy, HH:mm') : 'İlk giriş'}">—</dd>
+                            </div>
+                        </dl>
+                        <div class="skill-chips mt-3" th:if="${dashboard.skills != null and !dashboard.skills.isEmpty()}">
+                            <span class="skill-chip" th:each="skill : ${#strings.arraySplit(dashboard.skills, ',')}"
+                                  th:text="${#strings.trim(skill)}">Java</span>
+                        </div>
+                        <a th:href="@{/seeker/profile}" class="btn btn-soft w-100 mt-3">
+                            <i class="bi bi-pencil"></i> Profili Düzenle
+                        </a>
+                    </section>
+
+                    <section class="tip-panel mt-4">
+                        <span class="tip-icon"><i class="bi bi-stars"></i></span>
+                        <div>
+                            <strong>Uygunluk puanı nasıl hesaplanır?</strong>
+                            <p>Alan %35, deneyim %25, eğitim %15, şehir %15 ve askerlik şartı %10 ağırlıkla değerlendirilir. Eksik kalan gereksinimler ilan detayında listelenir.</p>
+                        </div>
+                    </section>
+                </div>
+            </div>
+
+            <div class="row g-4 mt-1">
+                <div class="col-12">
+                    <section class="panel">
+                        <div class="panel-header">
+                            <div>
+                                <h3>Son Başvurularım</h3>
+                                <p>En yeni başvuru hareketleriniz</p>
+                            </div>
+                            <a th:href="@{/seeker/applications}" class="btn btn-sm btn-soft">
+                                Tümünü Gör <i class="bi bi-arrow-right"></i>
+                            </a>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table app-table align-middle mb-0">
+                                <thead>
+                                <tr>
+                                    <th>Başvuru No</th>
+                                    <th>İlan</th>
+                                    <th>Şirket</th>
+                                    <th>Tarih</th>
+                                    <th class="text-end">Eşleşme</th>
+                                    <th>Durum</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr th:each="app : ${dashboard.recentApplications}">
+                                    <td><code class="ref-code" th:text="${app.referenceNo}">APP-...</code></td>
+                                    <td>
+                                        <a class="table-link" th:href="@{/seeker/jobs/{id}(id=${app.postingId})}">
+                                            <strong th:text="${app.postingTitle}">Kıdemli Java Backend Developer</strong>
+                                        </a>
+                                        <small th:text="|${app.postingFieldLabel} · ${app.postingCityLabel}|">Yazılım · İstanbul</small>
+                                    </td>
+                                    <td th:text="${app.companyName}">Patika Teknoloji A.Ş.</td>
+                                    <td class="text-nowrap" th:text="${#temporals.format(app.createdAt, 'dd MMM yyyy')}">01 Oca 2027</td>
+                                    <td class="text-end">
+                                        <span th:if="${app.matchScore != null}" class="score-badge"
+                                              th:classappend="${app.matchScore >= 80 ? ' score-high' : (app.matchScore >= 50 ? ' score-mid' : ' score-low')}"
+                                              th:text="|%${app.matchScore}|">%100</span>
+                                        <span th:if="${app.matchScore == null}">—</span>
+                                    </td>
+                                    <td>
+                                        <span class="badge-soft"
+                                              th:classappend="${app.status.name() == 'ACCEPTED' ? ' badge-success' : (app.status.name() == 'PENDING' ? ' badge-warning' : (app.status.name() == 'REVIEWING' ? ' badge-info' : ' badge-danger'))}"
+                                              th:text="${app.statusLabel}">Bekliyor</span>
+                                    </td>
+                                </tr>
+                                <tr th:if="${#lists.isEmpty(dashboard.recentApplications)}">
+                                    <td colspan="6">
+                                        <div class="empty-state">
+                                            <i class="bi bi-send"></i>
+                                            <strong>Henüz başvurunuz yok</strong>
+                                            <span>İş ilanlarına göz atarak ilk başvurunuzu yapabilirsiniz.</span>
+                                        </div>
+                                    </td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </main>
+
+        <footer class="app-footer">
+            <span>PatikaJobs · Spring Boot iş bulma projesi</span>
+            <span>© 2027</span>
+        </footer>
+    </div>
+</div>
+<div th:replace="~{fragments/scripts :: scripts}"></div>
+</body>
+</html>

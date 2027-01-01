@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head(${pageTitle})}"></head>
+<body class="app-body">
+<div class="app-shell">
+    <aside th:replace="~{fragments/sidebar :: sidebar('admin', 'candidates')}"></aside>
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <div class="app-main">
+        <header th:replace="~{fragments/topbar :: topbar(${currentUserDisplayName}, 'Şirket', 'admin')}"></header>
+
+        <main class="app-content">
+            <div th:replace="~{fragments/flash :: flash}"></div>
+
+            <section class="page-intro">
+                <div>
+                    <span class="eyebrow">Aday Havuzu</span>
+                    <h2>Kayıtlı iş arayanlar</h2>
+                    <p>Deneyim, eğitim, askerlik ve şehir filtreleriyle adayları süzün. Örn. askerlik: Yapıldı + minimum 5 yıl deneyim.</p>
+                </div>
+                <div class="page-intro-actions">
+                    <a th:href="@{/admin/export/candidates.csv}" class="btn btn-soft">
+                        <i class="bi bi-filetype-csv"></i> CSV İndir
+                    </a>
+                </div>
+            </section>
+
+            <section class="panel filter-panel">
+                <form th:action="@{/admin/candidates}" method="get" class="filter-grid">
+                    <div class="filter-field filter-search">
+                        <label class="form-label" for="query">Aday ara</label>
+                        <div class="input-icon">
+                            <i class="bi bi-search"></i>
+                            <input type="search" id="query" name="query" class="form-control form-control-sm"
+                                   placeholder="Ad, soyad, kullanıcı adı, yetenek" th:value="${query}">
+                        </div>
+                    </div>
+                    <div class="filter-field">
+                        <label class="form-label" for="field">Alan</label>
+                        <select id="field" name="field" class="form-select form-select-sm">
+                            <option value="" th:selected="${selectedField == null}">Tüm alanlar</option>
+                            <option th:each="f : ${fields}" th:value="${f.name()}"
+                                    th:text="${f.label}" th:selected="${selectedField == f}">Yazılım</option>
+                        </select>
+                    </div>
+                    <div class="filter-field">
+                        <label class="form-label" for="city">Şehir</label>
+                        <select id="city" name="city" class="form-select form-select-sm">
+                            <option value="" th:selected="${selectedCity == null}">Tüm şehirler</option>
+                            <option th:each="c : ${cities}" th:value="${c.name()}"
+                                    th:text="${c.label}" th:selected="${selectedCity == c}">İstanbul</option>
+                        </select>
+                    </div>
+                    <div class="filter-field">
+                        <label class="form-label" for="education">Eğitim</label>
+                        <select id="education" name="education" class="form-select form-select-sm">
+                            <option value="" th:selected="${selectedEducation == null}">Tüm seviyeler</option>
+                            <option th:each="e : ${educationLevels}" th:value="${e.name()}"
+                                    th:text="${e.label}" th:selected="${selectedEducation == e}">Lisans</option>
+                        </select>
+                    </div>
+                    <div class="filter-field">
+                        <label class="form-label" for="military">Askerlik</label>
+                        <select id="military" name="military" class="form-select form-select-sm">
+                            <option value="" th:selected="${selectedMilitary == null}">Tüm durumlar</option>
+                            <option th:each="m : ${militaryStatuses}" th:value="${m.name()}"
+                                    th:text="${m.label}" th:selected="${selectedMilitary == m}">Yapıldı</option>
+                        </select>
+                    </div>
+                    <div class="filter-field">
+                        <label class="form-label" for="minExperience">Min. deneyim (yıl)</label>
+                        <input type="number" id="minExperience" name="minExperience" class="form-control form-control-sm"
+                               min="0" max="60" placeholder="Örn. 5" th:value="${minExperience}">
+                    </div>
+                    <div class="filter-field">
+                        <label class="form-label" for="status">Hesap durumu</label>
+                        <select id="status" name="status" class="form-select form-select-sm">
+                            <option value="" th:selected="${selectedStatus == null}">Tüm durumlar</option>
+                            <option th:each="s : ${statuses}" th:value="${s.name()}"
+                                    th:text="${s.label}" th:selected="${selectedStatus == s}">Aktif</option>
+                        </select>
+                    </div>
+                    <div class="filter-field">
+                        <label class="form-label" for="size">Sayfa boyutu</label>
+                        <select id="size" name="size" class="form-select form-select-sm">
+                            <option value="5" th:selected="${size == 5}">5 / sayfa</option>
+                            <option value="10" th:selected="${size == 10}">10 / sayfa</option>
+                            <option value="20" th:selected="${size == 20}">20 / sayfa</option>
+                            <option value="50" th:selected="${size == 50}">50 / sayfa</option>
+                        </select>
+                    </div>
+                    <div class="filter-actions">
+                        <button type="submit" class="btn btn-sm btn-brand">
+                            <i class="bi bi-funnel"></i> Filtrele
+                        </button>
+                        <a th:href="@{/admin/candidates}" class="btn btn-sm btn-soft" title="Filtreleri temizle">
+                            <i class="bi bi-x-lg"></i>
+                        </a>
+                    </div>
+                </form>
+            </section>
+
+            <div class="result-line">
+                <span th:text="|${candidates.totalElements} aday bulundu|">0 aday bulundu</span>
+                <span class="badge-soft badge-muted">INNER JOIN · admin_id</span>
+            </div>
+
+            <section class="panel">
+                <div class="table-responsive">
+                    <table class="table app-table align-middle mb-0">
+                        <thead>
+                        <tr>
+                            <th>Aday</th>
+                            <th>İletişim</th>
+                            <th>Alan / Deneyim</th>
+                            <th>Eğitim / Askerlik</th>
+                            <th>Şehir</th>
+                            <th>Durum</th>
+                            <th class="text-end">İşlem</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="candidate : ${candidates.content}">
+                            <td>
+                                <div class="customer-cell">
+                                    <span class="mini-avatar" th:text="${#strings.substring(candidate.fullName, 0, 1)}">A</span>
+                                    <div>
+                                        <strong th:text="${candidate.fullName}">Ayşe Yılmaz</strong>
+                                        <small th:text="|@${candidate.username} · #${candidate.id}|">@ayse · #1</small>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                <span class="cell-strong" th:text="${candidate.email}">ayse.yilmaz@example.com</span>
+                                <small class="cell-sub" th:text="${candidate.phone}">0532 111 22 33</small>
+                            </td>
+                            <td>
+                                <span class="badge-soft badge-info" th:text="${candidate.fieldLabel}">Yazılım</span>
+                                <small class="cell-sub" th:text="|${candidate.experienceYears} yıl deneyim|">5 yıl deneyim</small>
+                            </td>
+                            <td>
+                                <span class="cell-strong" th:text="${candidate.educationLabel}">Lisans</span>
+                                <small class="cell-sub" th:text="|Askerlik: ${candidate.militaryLabel}|">Askerlik: Yapıldı</small>
+                            </td>
+                            <td th:text="${candidate.cityLabel}">İstanbul</td>
+                            <td>
+                                <span class="badge-soft"
+                                      th:classappend="${candidate.accountStatus.name() == 'ACTIVE'} ? ' badge-success' : ' badge-danger'"
+                                      th:text="${candidate.statusLabel}">Aktif</span>
+                                <small class="cell-sub d-block" th:if="${candidate.accountStatus.name() == 'BLOCKED'}"
+                                       th:text="|${candidate.failedLoginAttempts} hatalı deneme|">3 hatalı deneme</small>
+                            </td>
+                            <td class="text-end">
+                                <a th:href="@{/admin/candidates/{id}(id=${candidate.id})}" class="btn btn-sm btn-soft">
+                                    <i class="bi bi-eye"></i> Detay
+                                </a>
+                            </td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(candidates.content)}">
+                            <td colspan="7">
+                                <div class="empty-state">
+                                    <i class="bi bi-search"></i>
+                                    <strong>Aday bulunamadı</strong>
+                                    <span>Filtreleri değiştirip tekrar deneyin.</span>
+                                </div>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div th:replace="~{fragments/pagination :: pagination(${candidates}, '/admin/candidates', ${size}, ${filterQuery})}"></div>
+            </section>
+        </main>
+
+        <footer class="app-footer">
+            <span>PatikaJobs · Spring Boot iş bulma projesi</span>
+            <span>© 2027</span>
+        </footer>
+    </div>
+</div>
+<div th:replace="~{fragments/scripts :: scripts}"></div>
+</body>
+</html>

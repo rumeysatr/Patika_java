@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head(${pageTitle})}"></head>
+<body class="app-body">
+<div class="app-shell">
+    <aside th:replace="~{fragments/sidebar :: sidebar('seeker', 'jobs')}"></aside>
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <div class="app-main">
+        <header th:replace="~{fragments/topbar :: topbar(${currentUserDisplayName}, 'İş Arayan', 'seeker')}"></header>
+
+        <main class="app-content">
+            <div th:replace="~{fragments/flash :: flash}"></div>
+
+            <a th:href="@{/seeker/jobs}" class="back-link">
+                <i class="bi bi-arrow-left"></i> İlan listesine dön
+            </a>
+
+            <div th:if="${formError != null}" class="alert alert-danger app-alert" role="alert">
+                <i class="bi bi-exclamation-octagon-fill"></i>
+                <span th:text="${formError}">Başvuru yapılamadı.</span>
+            </div>
+
+            <div class="row g-4">
+                <div class="col-xl-8">
+                    <section class="panel job-detail-hero">
+                        <div class="job-detail-head">
+                            <div>
+                                <span class="job-company" th:text="${posting.companyName}">Patika Teknoloji A.Ş.</span>
+                                <h2 th:text="${posting.title}">Kıdemli Java Backend Developer</h2>
+                                <div class="badge-row mt-2">
+                                    <span class="badge-soft"
+                                          th:classappend="${posting.status.name() == 'OPEN'} ? ' badge-success' : ' badge-muted'"
+                                          th:text="${posting.statusLabel}">Açık</span>
+                                    <span class="badge-soft badge-info" th:text="${posting.fieldLabel}">Yazılım</span>
+                                    <span class="badge-soft badge-muted" th:text="${posting.employmentTypeLabel}">Tam Zamanlı</span>
+                                </div>
+                            </div>
+                            <div class="job-detail-salary">
+                                <span>Aylık maaş aralığı</span>
+                                <strong th:text="${posting.salaryMin != null and posting.salaryMax != null ? @money.format(posting.salaryMin) + ' - ' + @money.format(posting.salaryMax) : 'Belirtilmemiş'}">₺70.000,00 - ₺100.000,00</strong>
+                            </div>
+                        </div>
+
+                        <div class="job-meta job-meta-lg">
+                            <span><i class="bi bi-geo-alt"></i><span th:text="${posting.cityLabel}">İstanbul</span></span>
+                            <span><i class="bi bi-bar-chart"></i><span th:text="|En az ${posting.minExperienceYears} yıl deneyim|">En az 4 yıl deneyim</span></span>
+                            <span><i class="bi bi-mortarboard"></i><span th:text="${posting.educationLabel}">Lisans</span></span>
+                            <span th:if="${posting.militaryRequired}" class="meta-warning"><i class="bi bi-shield"></i> Askerlik şartı</span>
+                            <span th:unless="${posting.militaryRequired}"><i class="bi bi-shield-check"></i> Askerlik şartı yok</span>
+                        </div>
+
+                        <div class="detail-section">
+                            <h3>İlan Açıklaması</h3>
+                            <p th:text="${posting.description}">Açıklama</p>
+                        </div>
+
+                        <div class="detail-section" th:if="${posting.skills != null and !posting.skills.isEmpty()}">
+                            <h3>Aranan Yetenekler</h3>
+                            <div class="skill-chips">
+                                <span class="skill-chip" th:each="skill : ${#strings.arraySplit(posting.skills, ',')}"
+                                      th:text="${#strings.trim(skill)}">Java</span>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="panel mt-4" th:if="${existingApplication == null and posting.status.name() == 'OPEN'}">
+                        <div class="panel-header">
+                            <div>
+                                <h3>Bu İlana Başvur</h3>
+                                <p>Ön yazınızı ekleyerek başvurunuzu gönderin.</p>
+                            </div>
+                        </div>
+                        <form th:action="@{/seeker/jobs/{id}/apply(id=${posting.id})}" th:object="${form}"
+                              method="post" data-submit-once>
+                            <div class="mb-3">
+                                <label class="form-label" for="coverLetter">Ön yazı <span class="optional">(isteğe bağlı)</span></label>
+                                <textarea class="form-control" id="coverLetter" th:field="*{coverLetter}"
+                                          th:errorclass="is-invalid" rows="4" maxlength="1000"
+                                          placeholder="Bu pozisyona neden uygun olduğunuzu kısaca anlatın."></textarea>
+                                <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('coverLetter')}" th:errors="*{coverLetter}">Hata</div>
+                            </div>
+                            <button type="submit" class="btn btn-brand btn-lg">
+                                <i class="bi bi-send"></i> Başvuruyu Gönder
+                            </button>
+                        </form>
+                    </section>
+
+                    <div th:if="${existingApplication == null and posting.status.name() != 'OPEN'}" class="alert alert-warning app-alert mt-4" role="alert">
+                        <i class="bi bi-lock-fill"></i>
+                        <span>Bu ilan kapalı olduğu için yeni başvuru alınmıyor.</span>
+                    </div>
+                </div>
+
+                <div class="col-xl-4">
+                    <section class="panel match-panel" th:if="${posting.matchScore != null}">
+                        <div class="match-panel-head">
+                            <div>
+                                <span class="eyebrow">Uygunluk</span>
+                                <h3 th:text="${posting.suitable ? 'Bu ilana uygunsun' : 'Bazı şartlar eksik'}">Bu ilana uygunsun</h3>
+                            </div>
+                            <div class="match-ring match-ring-lg"
+                                 th:classappend="${posting.matchScore >= 80 ? ' match-high' : (posting.matchScore >= 50 ? ' match-mid' : ' match-low')}"
+                                 th:style="|--score: ${posting.matchScore}|">
+                                <span th:text="|%${posting.matchScore}|">85%</span>
+                            </div>
+                        </div>
+                        <div class="match-section" th:if="${!#lists.isEmpty(posting.matchedRequirements)}">
+                            <strong><i class="bi bi-check2-circle"></i> Karşılanan şartlar</strong>
+                            <ul class="match-list match-list-ok">
+                                <li th:each="req : ${posting.matchedRequirements}" th:text="${req}">Alan: Yazılım</li>
+                            </ul>
+                        </div>
+                        <div class="match-section" th:if="${!#lists.isEmpty(posting.missingRequirements)}">
+                            <strong><i class="bi bi-x-circle"></i> Eksik şartlar</strong>
+                            <ul class="match-list match-list-missing">
+                                <li th:each="missing : ${posting.missingRequirements}" th:text="${missing}">En az 4 yıl deneyim</li>
+                            </ul>
+                        </div>
+                        <div class="info-callout mt-3" th:if="${posting.suitable}">
+                            <i class="bi bi-check2-all"></i>
+                            <span>Profilin ilandaki tüm gereksinimleri karşılıyor.</span>
+                        </div>
+                        <div class="info-callout info-callout-warning mt-3" th:unless="${posting.suitable}">
+                            <i class="bi bi-exclamation-triangle"></i>
+                            <span>Eksik şartlar başvuruyu engellemez; yine de başvuru yapabilirsin.</span>
+                        </div>
+                    </section>
+
+                    <section class="panel mt-4" th:if="${existingApplication != null}">
+                        <div class="panel-header">
+                            <div>
+                                <h3>Başvuru Durumu</h3>
+                                <p th:text="|Başvuru no: ${existingApplication.referenceNo}|">Başvuru no</p>
+                            </div>
+                        </div>
+                        <div class="application-status-box">
+                            <span class="badge-soft"
+                                  th:classappend="${existingApplication.status.name() == 'ACCEPTED' ? ' badge-success' : (existingApplication.status.name() == 'PENDING' ? ' badge-warning' : (existingApplication.status.name() == 'REVIEWING' ? ' badge-info' : ' badge-danger'))}"
+                                  th:text="${existingApplication.statusLabel}">Bekliyor</span>
+                            <p th:text="${existingApplication.status.name() == 'ACCEPTED' ? 'Başvurunuz kabul edildi.' : (existingApplication.status.name() == 'REJECTED' ? 'Başvurunuz reddedildi.' : (existingApplication.status.name() == 'REVIEWING' ? 'Başvurunuz inceleniyor.' : 'Başvurunuz şirket incelemesi bekliyor.'))}">Durum açıklaması</p>
+                        </div>
+                        <a th:href="@{/seeker/applications}" class="btn btn-soft w-100 mt-2">
+                            <i class="bi bi-send-check"></i> Başvurularımı Gör
+                        </a>
+                    </section>
+                </div>
+            </div>
+        </main>
+
+        <footer class="app-footer">
+            <span>PatikaJobs · Spring Boot iş bulma projesi</span>
+            <span>© 2027</span>
+        </footer>
+    </div>
+</div>
+<div th:replace="~{fragments/scripts :: scripts}"></div>
+</body>
+</html>

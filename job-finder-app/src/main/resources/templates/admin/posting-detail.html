@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head(${pageTitle})}"></head>
+<body class="app-body">
+<div class="app-shell">
+    <aside th:replace="~{fragments/sidebar :: sidebar('admin', 'postings')}"></aside>
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <div class="app-main">
+        <header th:replace="~{fragments/topbar :: topbar(${currentUserDisplayName}, 'Şirket', 'admin')}"></header>
+
+        <main class="app-content">
+            <div th:replace="~{fragments/flash :: flash}"></div>
+
+            <a th:href="@{/admin/postings}" class="back-link">
+                <i class="bi bi-arrow-left"></i> İlan listesine dön
+            </a>
+
+            <section class="panel job-detail-hero">
+                <div class="job-detail-head">
+                    <div>
+                        <span class="job-company" th:text="${posting.companyName}">Patika Teknoloji A.Ş.</span>
+                        <h2 th:text="${posting.title}">Kıdemli Java Backend Developer</h2>
+                        <div class="badge-row mt-2">
+                            <span class="badge-soft"
+                                  th:classappend="${posting.status.name() == 'OPEN'} ? ' badge-success' : ' badge-muted'"
+                                  th:text="${posting.statusLabel}">Açık</span>
+                            <span class="badge-soft badge-info" th:text="${posting.fieldLabel}">Yazılım</span>
+                            <span class="badge-soft badge-muted" th:text="${posting.employmentTypeLabel}">Tam Zamanlı</span>
+                            <span class="badge-soft badge-muted" th:text="|${posting.applicationCount} başvuru|">2 başvuru</span>
+                        </div>
+                    </div>
+                    <div class="job-detail-salary">
+                        <span>Aylık maaş aralığı</span>
+                        <strong th:text="${posting.salaryMin != null and posting.salaryMax != null ? @money.format(posting.salaryMin) + ' - ' + @money.format(posting.salaryMax) : 'Belirtilmemiş'}">₺70.000,00 - ₺100.000,00</strong>
+                    </div>
+                </div>
+
+                <div class="job-meta job-meta-lg">
+                    <span><i class="bi bi-geo-alt"></i><span th:text="${posting.cityLabel}">İstanbul</span></span>
+                    <span><i class="bi bi-bar-chart"></i><span th:text="|En az ${posting.minExperienceYears} yıl deneyim|">En az 4 yıl deneyim</span></span>
+                    <span><i class="bi bi-mortarboard"></i><span th:text="${posting.educationLabel}">Lisans</span></span>
+                    <span th:if="${posting.militaryRequired}" class="meta-warning"><i class="bi bi-shield"></i> Askerlik şartı</span>
+                    <span th:unless="${posting.militaryRequired}"><i class="bi bi-shield-check"></i> Askerlik şartı yok</span>
+                </div>
+
+                <div class="detail-section">
+                    <h3>İlan Açıklaması</h3>
+                    <p class="pre-line" th:text="${posting.description}">Açıklama</p>
+                </div>
+
+                <div class="detail-section" th:if="${posting.skills != null and !posting.skills.isEmpty()}">
+                    <h3>Aranan Yetenekler</h3>
+                    <div class="skill-chips">
+                        <span class="skill-chip" th:each="skill : ${#strings.arraySplit(posting.skills, ',')}"
+                              th:text="${#strings.trim(skill)}">Java</span>
+                    </div>
+                </div>
+
+                <div class="job-detail-actions">
+                    <a th:href="@{/admin/postings/{id}/edit(id=${posting.id})}" class="btn btn-soft">
+                        <i class="bi bi-pencil"></i> Düzenle
+                    </a>
+                    <form th:if="${posting.status.name() == 'OPEN'}"
+                          th:action="@{/admin/postings/{id}/close(id=${posting.id})}" method="post"
+                          data-confirm="Bu ilanı kapatmak istediğinize emin misiniz? Yeni başvuru alınmayacak.">
+                        <button type="submit" class="btn btn-soft-warning">
+                            <i class="bi bi-pause-circle"></i> İlanı Kapat
+                        </button>
+                    </form>
+                    <form th:if="${posting.status.name() == 'CLOSED'}"
+                          th:action="@{/admin/postings/{id}/reopen(id=${posting.id})}" method="post">
+                        <button type="submit" class="btn btn-soft-success">
+                            <i class="bi bi-play-circle"></i> Yeniden Aç
+                        </button>
+                    </form>
+                </div>
+            </section>
+
+            <section class="panel mt-4">
+                <div class="panel-header">
+                    <div>
+                        <h3>Bu İlana Yapılan Başvurular</h3>
+                        <p th:text="|Toplam ${#lists.size(applications)} başvuru|">Toplam 0 başvuru</p>
+                    </div>
+                    <a th:href="@{/admin/applications(postingId=${posting.id})}" class="btn btn-sm btn-soft">
+                        Başvuru Yönetimi <i class="bi bi-arrow-right"></i>
+                    </a>
+                </div>
+
+                <div class="table-responsive" th:if="${!#lists.isEmpty(applications)}">
+                    <table class="table app-table align-middle mb-0">
+                        <thead>
+                        <tr>
+                            <th>Aday</th>
+                            <th>Profil</th>
+                            <th class="text-end">Eşleşme</th>
+                            <th>Tarih</th>
+                            <th>Durum</th>
+                            <th class="text-end">İşlem</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="app : ${applications}">
+                            <td>
+                                <div class="customer-cell">
+                                    <span class="mini-avatar" th:text="${#strings.substring(app.applicantName, 0, 1)}">A</span>
+                                    <div>
+                                        <a class="table-link" th:href="@{/admin/candidates/{id}(id=${app.applicantId})}">
+                                            <strong th:text="${app.applicantName}">Ayşe Yılmaz</strong>
+                                        </a>
+                                        <small th:text="${app.referenceNo}">APP-...</small>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                <span class="cell-strong" th:text="|${app.applicantFieldLabel} · ${app.applicantExperienceYears} yıl|">Yazılım · 5 yıl</span>
+                                <small class="cell-sub" th:text="|${app.applicantEducationLabel} · Askerlik: ${app.applicantMilitaryLabel}|">Lisans · Askerlik: Yapıldı</small>
+                            </td>
+                            <td class="text-end">
+                                <span th:if="${app.matchScore != null}" class="score-badge"
+                                      th:classappend="${app.matchScore >= 80 ? ' score-high' : (app.matchScore >= 50 ? ' score-mid' : ' score-low')}"
+                                      th:text="|%${app.matchScore}|">%100</span>
+                            </td>
+                            <td class="text-nowrap" th:text="${#temporals.format(app.createdAt, 'dd MMM yyyy')}">01 Oca 2027</td>
+                            <td>
+                                <span class="badge-soft"
+                                      th:classappend="${app.status.name() == 'ACCEPTED' ? ' badge-success' : (app.status.name() == 'PENDING' ? ' badge-warning' : (app.status.name() == 'REVIEWING' ? ' badge-info' : ' badge-danger'))}"
+                                      th:text="${app.statusLabel}">Bekliyor</span>
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <th:block th:if="${app.status.name() == 'PENDING' or app.status.name() == 'REVIEWING'}">
+                                    <form th:if="${app.status.name() == 'PENDING'}"
+                                          th:action="@{/admin/applications/{id}/status(id=${app.id})}" method="post" class="d-inline">
+                                        <input type="hidden" name="status" value="REVIEWING">
+                                        <button type="submit" class="btn btn-sm btn-soft" title="İncelemeye al">
+                                            <i class="bi bi-eye"></i>
+                                        </button>
+                                    </form>
+                                    <form th:action="@{/admin/applications/{id}/status(id=${app.id})}" method="post"
+                                          class="d-inline" data-confirm="Başvuruyu kabul etmek istediğinize emin misiniz?">
+                                        <input type="hidden" name="status" value="ACCEPTED">
+                                        <button type="submit" class="btn btn-sm btn-soft-success" title="Kabul et">
+                                            <i class="bi bi-check2"></i>
+                                        </button>
+                                    </form>
+                                    <form th:action="@{/admin/applications/{id}/status(id=${app.id})}" method="post"
+                                          class="d-inline" data-confirm="Başvuruyu reddetmek istediğinize emin misiniz?">
+                                        <input type="hidden" name="status" value="REJECTED">
+                                        <button type="submit" class="btn btn-sm btn-soft-danger" title="Reddet">
+                                            <i class="bi bi-x-lg"></i>
+                                        </button>
+                                    </form>
+                                </th:block>
+                                <span th:if="${app.status.name() != 'PENDING' and app.status.name() != 'REVIEWING'}" class="text-muted">—</span>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div th:if="${#lists.isEmpty(applications)}" class="empty-state">
+                    <i class="bi bi-inbox"></i>
+                    <strong>Henüz başvuru yok</strong>
+                    <span>İlan açık olduğu sürece adaylar başvuru yapabilir.</span>
+                </div>
+            </section>
+        </main>
+
+        <footer class="app-footer">
+            <span>PatikaJobs · Spring Boot iş bulma projesi</span>
+            <span>© 2027</span>
+        </footer>
+    </div>
+</div>
+<div th:replace="~{fragments/scripts :: scripts}"></div>
+</body>
+</html>

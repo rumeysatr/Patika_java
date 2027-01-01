@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head(${pageTitle})}"></head>
+<body class="app-body">
+<div class="app-shell">
+    <aside th:replace="~{fragments/sidebar :: sidebar('seeker', 'profile')}"></aside>
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <div class="app-main">
+        <header th:replace="~{fragments/topbar :: topbar(${currentUserDisplayName}, 'İş Arayan', 'seeker')}"></header>
+
+        <main class="app-content">
+            <div th:replace="~{fragments/flash :: flash}"></div>
+
+            <section class="panel profile-hero">
+                <div class="profile-identity">
+                    <span class="profile-avatar" th:text="${#strings.substring(profile.fullName, 0, 1)}">A</span>
+                    <div>
+                        <h3 th:text="${profile.fullName}">Ayşe Yılmaz</h3>
+                        <p>
+                            <span th:text="|@${profile.username}|">@ayse</span>
+                            <span class="dot-sep">·</span>
+                            <span th:text="${profile.email}">ayse.yilmaz@example.com</span>
+                        </p>
+                        <div class="badge-row">
+                            <span class="badge-soft badge-info" th:text="${profile.fieldLabel}">Yazılım</span>
+                            <span class="badge-soft badge-muted" th:text="${profile.cityLabel}">İstanbul</span>
+                            <span class="badge-soft"
+                                  th:classappend="${profile.accountStatus.name() == 'ACTIVE'} ? ' badge-success' : ' badge-danger'"
+                                  th:text="${profile.statusLabel}">Aktif</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="profile-balance">
+                    <span>Başvuru özeti</span>
+                    <strong th:text="|${profile.applicationCount} başvuru|">2 başvuru</strong>
+                    <a th:href="@{/seeker/jobs}" class="btn btn-sm btn-soft">
+                        <i class="bi bi-briefcase"></i> İlanlara Bak
+                    </a>
+                </div>
+            </section>
+
+            <div class="row g-4">
+                <div class="col-lg-8">
+                    <section class="panel">
+                        <div class="panel-header">
+                            <div>
+                                <span class="eyebrow">Profil</span>
+                                <h3>Profil bilgilerinizi güncelleyin</h3>
+                                <p>Bu bilgiler şirketlerin aday havuzunda görünür.</p>
+                            </div>
+                        </div>
+
+                        <div th:if="${formError}" class="alert alert-danger app-alert" role="alert">
+                            <i class="bi bi-exclamation-octagon-fill"></i>
+                            <span th:text="${formError}">Profil güncellenemedi.</span>
+                        </div>
+
+                        <form th:action="@{/seeker/profile}" th:object="${form}" method="post" data-submit-once>
+                            <div class="form-section-title">Kişisel bilgiler</div>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label" for="firstName">Ad</label>
+                                    <div class="input-icon">
+                                        <i class="bi bi-person"></i>
+                                        <input type="text" class="form-control" id="firstName" th:field="*{firstName}"
+                                               th:errorclass="is-invalid" required>
+                                    </div>
+                                    <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('firstName')}" th:errors="*{firstName}">Hata</div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label" for="lastName">Soyad</label>
+                                    <div class="input-icon">
+                                        <i class="bi bi-person"></i>
+                                        <input type="text" class="form-control" id="lastName" th:field="*{lastName}"
+                                               th:errorclass="is-invalid" required>
+                                    </div>
+                                    <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('lastName')}" th:errors="*{lastName}">Hata</div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label" for="email">E-posta</label>
+                                    <div class="input-icon">
+                                        <i class="bi bi-envelope"></i>
+                                        <input type="email" class="form-control" id="email" th:field="*{email}"
+                                               th:errorclass="is-invalid" required>
+                                    </div>
+                                    <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('email')}" th:errors="*{email}">Hata</div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label" for="phone">Telefon</label>
+                                    <div class="input-icon">
+                                        <i class="bi bi-telephone"></i>
+                                        <input type="text" class="form-control" id="phone" th:field="*{phone}"
+                                               th:errorclass="is-invalid" required>
+                                    </div>
+                                    <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('phone')}" th:errors="*{phone}">Hata</div>
+                                </div>
+                            </div>
+
+                            <div class="form-section-title">Kariyer bilgileri</div>
+                            <div class="row g-3">
+                                <div class="col-md-4">
+                                    <label class="form-label" for="city">Şehir</label>
+                                    <div class="input-icon">
+                                        <i class="bi bi-geo-alt"></i>
+                                        <select class="form-select" id="city" th:field="*{city}" th:errorclass="is-invalid" required>
+                                            <option th:each="c : ${cities}" th:value="${c.name()}" th:text="${c.label}">İstanbul</option>
+                                        </select>
+                                    </div>
+                                    <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('city')}" th:errors="*{city}">Hata</div>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label" for="field">Alan</label>
+                                    <div class="input-icon">
+                                        <i class="bi bi-briefcase"></i>
+                                        <select class="form-select" id="field" th:field="*{field}" th:errorclass="is-invalid" required>
+                                            <option th:each="f : ${fields}" th:value="${f.name()}" th:text="${f.label}">Yazılım</option>
+                                        </select>
+                                    </div>
+                                    <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('field')}" th:errors="*{field}">Hata</div>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label" for="experienceYears">Deneyim (yıl)</label>
+                                    <div class="input-icon">
+                                        <i class="bi bi-hourglass-split"></i>
+                                        <input type="number" class="form-control" id="experienceYears" th:field="*{experienceYears}"
+                                               th:errorclass="is-invalid" min="0" max="60" required>
+                                    </div>
+                                    <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('experienceYears')}" th:errors="*{experienceYears}">Hata</div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label" for="educationLevel">Eğitim seviyesi</label>
+                                    <div class="input-icon">
+                                        <i class="bi bi-mortarboard"></i>
+                                        <select class="form-select" id="educationLevel" th:field="*{educationLevel}"
+                                                th:errorclass="is-invalid" required>
+                                            <option th:each="e : ${educationLevels}" th:value="${e.name()}" th:text="${e.label}">Lisans</option>
+                                        </select>
+                                    </div>
+                                    <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('educationLevel')}" th:errors="*{educationLevel}">Hata</div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label" for="militaryStatus">Askerlik durumu</label>
+                                    <div class="input-icon">
+                                        <i class="bi bi-shield"></i>
+                                        <select class="form-select" id="militaryStatus" th:field="*{militaryStatus}"
+                                                th:errorclass="is-invalid" required>
+                                            <option th:each="m : ${militaryStatuses}" th:value="${m.name()}" th:text="${m.label}">Yapıldı</option>
+                                        </select>
+                                    </div>
+                                    <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('militaryStatus')}" th:errors="*{militaryStatus}">Hata</div>
+                                </div>
+                            </div>
+
+                            <div class="form-section-title">Deneyim ve yetenekler</div>
+                            <div class="row g-3">
+                                <div class="col-12">
+                                    <label class="form-label" for="skills">Yetenekler <span class="optional">(virgülle ayırın)</span></label>
+                                    <div class="input-icon">
+                                        <i class="bi bi-lightning-charge"></i>
+                                        <input type="text" class="form-control" id="skills" th:field="*{skills}"
+                                               th:errorclass="is-invalid" maxlength="500">
+                                    </div>
+                                    <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('skills')}" th:errors="*{skills}">Hata</div>
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label" for="workExperience">İş deneyimi</label>
+                                    <textarea class="form-control" id="workExperience" th:field="*{workExperience}"
+                                              th:errorclass="is-invalid" rows="4" maxlength="1500"></textarea>
+                                    <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('workExperience')}" th:errors="*{workExperience}">Hata</div>
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label" for="about">Hakkında</label>
+                                    <textarea class="form-control" id="about" th:field="*{about}"
+                                              th:errorclass="is-invalid" rows="2" maxlength="500"></textarea>
+                                    <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('about')}" th:errors="*{about}">Hata</div>
+                                </div>
+                            </div>
+
+                            <div class="form-actions">
+                                <button type="submit" class="btn btn-brand">
+                                    <i class="bi bi-check2-circle"></i> Profili Kaydet
+                                </button>
+                                <a th:href="@{/seeker/dashboard}" class="btn btn-soft">Panele Dön</a>
+                            </div>
+                        </form>
+                    </section>
+                </div>
+
+                <div class="col-lg-4">
+                    <section class="panel">
+                        <div class="panel-header">
+                            <div>
+                                <h3>Hesap Güvenliği</h3>
+                                <p>Oturum bilgileri</p>
+                            </div>
+                        </div>
+                        <dl class="info-list">
+                            <div>
+                                <dt>Kullanıcı adı</dt>
+                                <dd th:text="|@${profile.username}|">@ayse</dd>
+                            </div>
+                            <div>
+                                <dt>Şifre</dt>
+                                <dd class="password-masked">
+                                    <span th:text="${profile.maskedPassword}">••••••••</span>
+                                    <small>BCrypt ile hashlenmiştir</small>
+                                </dd>
+                            </div>
+                            <div>
+                                <dt>Son giriş</dt>
+                                <dd th:text="${profile.lastLoginAt != null ? #temporals.format(profile.lastLoginAt, 'dd MMM yyyy, HH:mm') : 'İlk giriş'}">—</dd>
+                            </div>
+                            <div>
+                                <dt>Son giriş IP</dt>
+                                <dd th:text="${profile.lastLoginIp != null ? profile.lastLoginIp : '—'}">—</dd>
+                            </div>
+                            <div>
+                                <dt>Başarısız giriş denemesi</dt>
+                                <dd th:text="|${profile.failedLoginAttempts} / 3|">0 / 3</dd>
+                            </div>
+                            <div>
+                                <dt>Kayıt tarihi</dt>
+                                <dd th:text="${#temporals.format(profile.createdAt, 'dd MMMM yyyy')}">01 Ocak 2027</dd>
+                            </div>
+                        </dl>
+                        <div class="info-callout mt-3">
+                            <i class="bi bi-shield-lock"></i>
+                            <span>Şifreniz veritabanında yalnızca BCrypt özeti olarak tutulur; hiçbir ekranda veya logda açık hali görünmez.</span>
+                        </div>
+                    </section>
+
+                    <section class="panel mt-4">
+                        <div class="panel-header">
+                            <div>
+                                <h3>Başvuru Özeti</h3>
+                                <p>Başvuru durumlarınız</p>
+                            </div>
+                        </div>
+                        <div class="mini-stat mb-2">
+                            <span>Toplam başvuru</span>
+                            <strong th:text="${profile.applicationCount}">2</strong>
+                        </div>
+                        <div class="mini-stat mb-2">
+                            <span>Aktif başvuru</span>
+                            <strong th:text="${profile.activeApplicationCount}">2</strong>
+                        </div>
+                        <div class="mini-stat">
+                            <span>Kabul edilen</span>
+                            <strong th:text="${profile.acceptedApplicationCount}">0</strong>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </main>
+
+        <footer class="app-footer">
+            <span>PatikaJobs · Spring Boot iş bulma projesi</span>
+            <span>© 2027</span>
+        </footer>
+    </div>
+</div>
+<div th:replace="~{fragments/scripts :: scripts}"></div>
+</body>
+</html>

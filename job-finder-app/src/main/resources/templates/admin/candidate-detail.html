@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head(${pageTitle})}"></head>
+<body class="app-body">
+<div class="app-shell">
+    <aside th:replace="~{fragments/sidebar :: sidebar('admin', 'candidates')}"></aside>
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <div class="app-main">
+        <header th:replace="~{fragments/topbar :: topbar(${currentUserDisplayName}, 'Şirket', 'admin')}"></header>
+
+        <main class="app-content">
+            <div th:replace="~{fragments/flash :: flash}"></div>
+
+            <a th:href="@{/admin/candidates}" class="back-link">
+                <i class="bi bi-arrow-left"></i> Aday havuzuna dön
+            </a>
+
+            <div th:if="${candidate.accountStatus.name() == 'BLOCKED'}" class="alert alert-warning app-alert" role="alert">
+                <i class="bi bi-lock-fill"></i>
+                <div>
+                    <strong>Bu hesap bloke durumda.</strong>
+                    <p class="mb-0">3 hatalı giriş denemesi yapılmış. Blokeyi kaldırdığınızda aday tekrar giriş yapabilir.</p>
+                </div>
+            </div>
+
+            <section class="panel profile-hero">
+                <div class="profile-identity">
+                    <span class="profile-avatar" th:text="${#strings.substring(candidate.fullName, 0, 1)}">A</span>
+                    <div>
+                        <h3 th:text="${candidate.fullName}">Ayşe Yılmaz</h3>
+                        <p>
+                            <span th:text="|@${candidate.username}|">@ayse</span>
+                            <span class="dot-sep">·</span>
+                            <span th:text="${candidate.email}">ayse.yilmaz@example.com</span>
+                            <span class="dot-sep">·</span>
+                            <span th:text="|#${candidate.id}|">#1</span>
+                        </p>
+                        <div class="badge-row">
+                            <span class="badge-soft badge-info" th:text="${candidate.fieldLabel}">Yazılım</span>
+                            <span class="badge-soft badge-muted" th:text="${candidate.cityLabel}">İstanbul</span>
+                            <span class="badge-soft badge-muted" th:text="|${candidate.experienceYears} yıl deneyim|">5 yıl deneyim</span>
+                            <span class="badge-soft"
+                                  th:classappend="${candidate.accountStatus.name() == 'ACTIVE'} ? ' badge-success' : ' badge-danger'"
+                                  th:text="${candidate.statusLabel}">Aktif</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="profile-balance">
+                    <span>Başvuru özeti</span>
+                    <strong th:text="|${candidate.applicationCount} başvuru|">2 başvuru</strong>
+                    <div class="profile-actions">
+                        <a th:href="@{/admin/candidates}" class="btn btn-soft">
+                            <i class="bi bi-people"></i> Adaylar
+                        </a>
+                        <form th:if="${candidate.accountStatus.name() == 'BLOCKED'}"
+                              th:action="@{/admin/candidates/{id}/unlock(id=${candidate.id})}" method="post"
+                              data-confirm="Bu adayın blokesini kaldırmak istediğinize emin misiniz?">
+                            <button type="submit" class="btn btn-brand">
+                                <i class="bi bi-unlock"></i> Blokeyi Kaldır
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </section>
+
+            <div class="row g-4">
+                <div class="col-lg-4">
+                    <section class="panel h-100">
+                        <div class="panel-header">
+                            <div>
+                                <h3>Kişisel &amp; İletişim</h3>
+                                <p>Temel aday bilgileri</p>
+                            </div>
+                        </div>
+                        <dl class="info-list">
+                            <div>
+                                <dt>Aday numarası</dt>
+                                <dd th:text="|PR-${#numbers.formatInteger(candidate.id, 4)}|">PR-0001</dd>
+                            </div>
+                            <div>
+                                <dt>E-posta</dt>
+                                <dd th:text="${candidate.email}">ayse.yilmaz@example.com</dd>
+                            </div>
+                            <div>
+                                <dt>Telefon</dt>
+                                <dd th:text="${candidate.phone}">0532 111 22 33</dd>
+                            </div>
+                            <div>
+                                <dt>Şehir</dt>
+                                <dd th:text="${candidate.cityLabel}">İstanbul</dd>
+                            </div>
+                            <div>
+                                <dt>Şirket</dt>
+                                <dd th:text="${candidate.companyName != null ? candidate.companyName : 'Patika Teknoloji A.Ş.'}">Patika Teknoloji A.Ş.</dd>
+                            </div>
+                            <div>
+                                <dt>Kayıt tarihi</dt>
+                                <dd th:text="${#temporals.format(candidate.createdAt, 'dd MMMM yyyy')}">01 Ocak 2027</dd>
+                            </div>
+                        </dl>
+                    </section>
+                </div>
+
+                <div class="col-lg-4">
+                    <section class="panel h-100">
+                        <div class="panel-header">
+                            <div>
+                                <h3>Kariyer Bilgileri</h3>
+                                <p>Deneyim ve eğitim</p>
+                            </div>
+                        </div>
+                        <dl class="info-list">
+                            <div>
+                                <dt>Alan</dt>
+                                <dd th:text="${candidate.fieldLabel}">Yazılım</dd>
+                            </div>
+                            <div>
+                                <dt>Deneyim</dt>
+                                <dd th:text="|${candidate.experienceYears} yıl|">5 yıl</dd>
+                            </div>
+                            <div>
+                                <dt>Eğitim</dt>
+                                <dd th:text="${candidate.educationLabel}">Lisans</dd>
+                            </div>
+                            <div>
+                                <dt>Askerlik</dt>
+                                <dd th:text="${candidate.militaryLabel}">Yapıldı</dd>
+                            </div>
+                            <div>
+                                <dt>Kabul edilen başvuru</dt>
+                                <dd th:text="${candidate.acceptedApplicationCount}">0</dd>
+                            </div>
+                        </dl>
+                    </section>
+                </div>
+
+                <div class="col-lg-4">
+                    <section class="panel h-100">
+                        <div class="panel-header">
+                            <div>
+                                <h3>Güvenlik</h3>
+                                <p>Hesap ve giriş bilgileri</p>
+                            </div>
+                        </div>
+                        <dl class="info-list">
+                            <div>
+                                <dt>Şifre</dt>
+                                <dd class="password-masked">
+                                    <span th:text="${candidate.maskedPassword}">••••••••</span>
+                                    <small>BCrypt hash · gösterilmez</small>
+                                </dd>
+                            </div>
+                            <div>
+                                <dt>Başarısız giriş</dt>
+                                <dd th:text="|${candidate.failedLoginAttempts} / 3|">0 / 3</dd>
+                            </div>
+                            <div>
+                                <dt>Son giriş</dt>
+                                <dd th:text="${candidate.lastLoginAt != null ? #temporals.format(candidate.lastLoginAt, 'dd MMM yyyy, HH:mm') : 'Hiç giriş yapmadı'}">—</dd>
+                            </div>
+                            <div>
+                                <dt>Son giriş IP</dt>
+                                <dd th:text="${candidate.lastLoginIp != null ? candidate.lastLoginIp : '—'}">—</dd>
+                            </div>
+                            <div>
+                                <dt>Toplam giriş</dt>
+                                <dd th:text="${loginCount}">2</dd>
+                            </div>
+                        </dl>
+                    </section>
+                </div>
+            </div>
+
+            <div class="row g-4 mt-1">
+                <div class="col-12">
+                    <section class="panel">
+                        <div class="panel-header">
+                            <div>
+                                <h3>İş Deneyimi &amp; Yetenekler</h3>
+                                <p>Adayın anlattığı deneyim ve yetenekler</p>
+                            </div>
+                        </div>
+                        <div class="skill-chips mb-3" th:if="${candidate.skills != null and !candidate.skills.isEmpty()}">
+                            <span class="skill-chip" th:each="skill : ${#strings.arraySplit(candidate.skills, ',')}"
+                                  th:text="${#strings.trim(skill)}">Java</span>
+                        </div>
+                        <p class="pre-line mb-0" th:text="${candidate.workExperience != null ? candidate.workExperience : 'İş deneyimi bilgisi girilmemiş.'}">Deneyim</p>
+                        <p class="pre-line text-muted mt-3 mb-0" th:if="${candidate.about != null}"
+                           th:text="${candidate.about}">Hakkında</p>
+                    </section>
+                </div>
+            </div>
+
+            <div class="row g-4 mt-1">
+                <div class="col-xl-8">
+                    <section class="panel h-100">
+                        <div class="panel-header">
+                            <div>
+                                <h3>Başvuru Geçmişi</h3>
+                                <p th:text="|Toplam ${applications.totalElements} başvuru|">Toplam 0 başvuru</p>
+                            </div>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table app-table align-middle mb-0">
+                                <thead>
+                                <tr>
+                                    <th>İlan</th>
+                                    <th>Şirket</th>
+                                    <th>Tarih</th>
+                                    <th class="text-end">Eşleşme</th>
+                                    <th>Durum</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr th:each="app : ${applications.content}">
+                                    <td>
+                                        <a class="table-link" th:href="@{/admin/postings/{id}(id=${app.postingId})}">
+                                            <strong th:text="${app.postingTitle}">Kıdemli Java Backend Developer</strong>
+                                        </a>
+                                        <small th:text="|${app.postingFieldLabel} · ${app.postingCityLabel}|">Yazılım · İstanbul</small>
+                                    </td>
+                                    <td th:text="${app.companyName}">Patika Teknoloji A.Ş.</td>
+                                    <td class="text-nowrap" th:text="${#temporals.format(app.createdAt, 'dd MMM yyyy')}">01 Oca 2027</td>
+                                    <td class="text-end">
+                                        <span th:if="${app.matchScore != null}" class="score-badge"
+                                              th:classappend="${app.matchScore >= 80 ? ' score-high' : (app.matchScore >= 50 ? ' score-mid' : ' score-low')}"
+                                              th:text="|%${app.matchScore}|">%100</span>
+                                    </td>
+                                    <td>
+                                        <span class="badge-soft"
+                                              th:classappend="${app.status.name() == 'ACCEPTED' ? ' badge-success' : (app.status.name() == 'PENDING' ? ' badge-warning' : (app.status.name() == 'REVIEWING' ? ' badge-info' : ' badge-danger'))}"
+                                              th:text="${app.statusLabel}">Bekliyor</span>
+                                    </td>
+                                </tr>
+                                <tr th:if="${#lists.isEmpty(applications.content)}">
+                                    <td colspan="5">
+                                        <div class="empty-state">
+                                            <i class="bi bi-inbox"></i>
+                                            <strong>Başvuru yok</strong>
+                                        </div>
+                                    </td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div th:replace="~{fragments/pagination :: pagination(${applications}, ${applicationsBasePath}, 8, '')}"></div>
+                    </section>
+                </div>
+
+                <div class="col-xl-4">
+                    <section class="panel h-100">
+                        <div class="panel-header">
+                            <div>
+                                <h3>Giriş Geçmişi</h3>
+                                <p>Son başarılı girişler</p>
+                            </div>
+                        </div>
+                        <ul class="timeline-list">
+                            <li th:each="login : ${loginHistory}">
+                                <span class="timeline-dot"></span>
+                                <div>
+                                    <strong th:text="${#temporals.format(login.occurredAt, 'dd MMM yyyy, HH:mm')}">01 Oca 2027, 16:00</strong>
+                                    <small th:text="|IP: ${login.ipAddress}|">IP: 127.0.0.1</small>
+                                </div>
+                            </li>
+                            <li th:if="${#lists.isEmpty(loginHistory)}">
+                                <div class="empty-state compact">
+                                    <i class="bi bi-box-arrow-in-right"></i>
+                                    <span>Henüz giriş kaydı yok.</span>
+                                </div>
+                            </li>
+                        </ul>
+                    </section>
+                </div>
+            </div>
+        </main>
+
+        <footer class="app-footer">
+            <span>PatikaJobs · Spring Boot iş bulma projesi</span>
+            <span>© 2027</span>
+        </footer>
+    </div>
+</div>
+<div th:replace="~{fragments/scripts :: scripts}"></div>
+</body>
+</html>

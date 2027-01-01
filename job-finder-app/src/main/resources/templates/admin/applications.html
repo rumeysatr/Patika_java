@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head(${pageTitle})}"></head>
+<body class="app-body">
+<div class="app-shell">
+    <aside th:replace="~{fragments/sidebar :: sidebar('admin', 'applications')}"></aside>
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <div class="app-main">
+        <header th:replace="~{fragments/topbar :: topbar(${currentUserDisplayName}, 'Şirket', 'admin')}"></header>
+
+        <main class="app-content">
+            <div th:replace="~{fragments/flash :: flash}"></div>
+
+            <section class="page-intro">
+                <div>
+                    <span class="eyebrow">Başvuru Yönetimi</span>
+                    <h2>Başvurular</h2>
+                    <p>Adayların başvurularını inceleyin; durumlarını güncelleyin.</p>
+                </div>
+                <div class="page-intro-actions">
+                    <a th:href="@{/admin/export/applications.csv}" class="btn btn-soft">
+                        <i class="bi bi-filetype-csv"></i> CSV İndir
+                    </a>
+                </div>
+            </section>
+
+            <section class="panel">
+                <div class="panel-header panel-header-wrap">
+                    <div>
+                        <h3>Başvuru Listesi</h3>
+                        <p th:text="|Toplam ${applications.totalElements} başvuru|">Toplam 0 başvuru</p>
+                    </div>
+                    <form th:action="@{/admin/applications}" method="get" class="filter-bar">
+                        <div class="filter-field">
+                            <label class="visually-hidden" for="status">Durum</label>
+                            <select id="status" name="status" class="form-select form-select-sm auto-submit-select">
+                                <option value="" th:selected="${selectedStatus == null}">Tüm durumlar</option>
+                                <option th:each="s : ${statuses}" th:value="${s.name()}"
+                                        th:text="${s.label}" th:selected="${selectedStatus == s}">Bekliyor</option>
+                            </select>
+                        </div>
+                        <div class="filter-field">
+                            <label class="visually-hidden" for="postingId">İlan</label>
+                            <select id="postingId" name="postingId" class="form-select form-select-sm auto-submit-select">
+                                <option value="" th:selected="${selectedPostingId == null}">Tüm ilanlar</option>
+                                <option th:each="p : ${postingOptions}" th:value="${p.id}"
+                                        th:text="${p.title}" th:selected="${selectedPostingId != null and selectedPostingId == p.id}">İlan</option>
+                            </select>
+                        </div>
+                        <div class="filter-field">
+                            <label class="visually-hidden" for="size">Sayfa boyutu</label>
+                            <select id="size" name="size" class="form-select form-select-sm auto-submit-select">
+                                <option value="5" th:selected="${size == 5}">5 / sayfa</option>
+                                <option value="10" th:selected="${size == 10}">10 / sayfa</option>
+                                <option value="20" th:selected="${size == 20}">20 / sayfa</option>
+                                <option value="50" th:selected="${size == 50}">50 / sayfa</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-sm btn-soft">
+                            <i class="bi bi-funnel"></i> Filtrele
+                        </button>
+                        <a th:href="@{/admin/applications}" class="btn btn-sm btn-soft" title="Filtreleri temizle">
+                            <i class="bi bi-x-lg"></i>
+                        </a>
+                    </form>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table app-table align-middle mb-0">
+                        <thead>
+                        <tr>
+                            <th>Aday</th>
+                            <th>İlan</th>
+                            <th class="text-end">Eşleşme</th>
+                            <th>Tarih</th>
+                            <th>Durum</th>
+                            <th class="text-end">İşlem</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="app : ${applications.content}">
+                            <td>
+                                <div class="customer-cell">
+                                    <span class="mini-avatar" th:text="${#strings.substring(app.applicantName, 0, 1)}">A</span>
+                                    <div>
+                                        <a class="table-link" th:href="@{/admin/candidates/{id}(id=${app.applicantId})}">
+                                            <strong th:text="${app.applicantName}">Ayşe Yılmaz</strong>
+                                        </a>
+                                        <small th:text="|${app.applicantFieldLabel} · ${app.applicantExperienceYears} yıl|">Yazılım · 5 yıl</small>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                <a class="table-link" th:href="@{/admin/postings/{id}(id=${app.postingId})}">
+                                    <strong th:text="${app.postingTitle}">Kıdemli Java Backend Developer</strong>
+                                </a>
+                                <small th:text="|${app.referenceNo} · ${app.postingCityLabel}|">APP-... · İstanbul</small>
+                            </td>
+                            <td class="text-end">
+                                <span th:if="${app.matchScore != null}" class="score-badge"
+                                      th:classappend="${app.matchScore >= 80 ? ' score-high' : (app.matchScore >= 50 ? ' score-mid' : ' score-low')}"
+                                      th:text="|%${app.matchScore}|">%100</span>
+                            </td>
+                            <td class="text-nowrap" th:text="${#temporals.format(app.createdAt, 'dd MMM yyyy')}">01 Oca 2027</td>
+                            <td>
+                                <span class="badge-soft"
+                                      th:classappend="${app.status.name() == 'ACCEPTED' ? ' badge-success' : (app.status.name() == 'PENDING' ? ' badge-warning' : (app.status.name() == 'REVIEWING' ? ' badge-info' : ' badge-danger'))}"
+                                      th:text="${app.statusLabel}">Bekliyor</span>
+                                <small class="cell-sub d-block" th:if="${app.reviewedByName != null}"
+                                       th:text="${app.reviewedByName}">—</small>
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <th:block th:if="${app.status.name() == 'PENDING' or app.status.name() == 'REVIEWING'}">
+                                    <form th:if="${app.status.name() == 'PENDING'}"
+                                          th:action="@{/admin/applications/{id}/status(id=${app.id})}" method="post" class="d-inline">
+                                        <input type="hidden" name="status" value="REVIEWING">
+                                        <button type="submit" class="btn btn-sm btn-soft" title="İncelemeye al">
+                                            <i class="bi bi-eye"></i>
+                                        </button>
+                                    </form>
+                                    <form th:action="@{/admin/applications/{id}/status(id=${app.id})}" method="post"
+                                          class="d-inline" data-confirm="Başvuruyu kabul etmek istediğinize emin misiniz?">
+                                        <input type="hidden" name="status" value="ACCEPTED">
+                                        <button type="submit" class="btn btn-sm btn-soft-success" title="Kabul et">
+                                            <i class="bi bi-check2"></i>
+                                        </button>
+                                    </form>
+                                    <form th:action="@{/admin/applications/{id}/status(id=${app.id})}" method="post"
+                                          class="d-inline" data-confirm="Başvuruyu reddetmek istediğinize emin misiniz?">
+                                        <input type="hidden" name="status" value="REJECTED">
+                                        <button type="submit" class="btn btn-sm btn-soft-danger" title="Reddet">
+                                            <i class="bi bi-x-lg"></i>
+                                        </button>
+                                    </form>
+                                </th:block>
+                                <span th:if="${app.status.name() != 'PENDING' and app.status.name() != 'REVIEWING'}" class="text-muted">—</span>
+                            </td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(applications.content)}">
+                            <td colspan="6">
+                                <div class="empty-state">
+                                    <i class="bi bi-inbox"></i>
+                                    <strong>Başvuru bulunamadı</strong>
+                                    <span>Seçtiğiniz filtrelere uygun başvuru yok.</span>
+                                </div>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div th:replace="~{fragments/pagination :: pagination(${applications}, '/admin/applications', ${size}, ${filterQuery})}"></div>
+            </section>
+        </main>
+
+        <footer class="app-footer">
+            <span>PatikaJobs · Spring Boot iş bulma projesi</span>
+            <span>© 2027</span>
+        </footer>
+    </div>
+</div>
+<div th:replace="~{fragments/scripts :: scripts}"></div>
+</body>
+</html>

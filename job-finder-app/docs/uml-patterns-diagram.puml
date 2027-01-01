@@ -1,0 +1,87 @@
+@startuml
+!pragma layout smetana
+skinparam backgroundColor #FFFFFF
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam roundcorner 6
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 11
+skinparam classFontStyle bold
+skinparam packageStyle rectangle
+skinparam linetype ortho
+skinparam nodesep 26
+skinparam ranksep 30
+
+title PatikaJobs — UML Class Diagram: Match Rules & CSV Exporters
+
+package "service.match" #F0FAF8 {
+    interface JobMatchRule {
+        + weight() : int
+        + matches(seeker, posting) : boolean
+        + requirementLabel(posting) : String
+    }
+
+    class FieldMatchRule {
+        + weight() : int = 35
+    }
+
+    class ExperienceMatchRule {
+        + weight() : int = 25
+    }
+
+    class EducationMatchRule {
+        + weight() : int = 15
+    }
+
+    class CityMatchRule {
+        + weight() : int = 15
+    }
+
+    class MilitaryMatchRule {
+        + weight() : int = 10
+    }
+
+    class MatchResult {
+        + score : int
+        + suitable : boolean
+        + matchedRequirements : List<String>
+        + missingRequirements : List<String>
+    }
+
+    class JobMatchService {
+        - rules : List<JobMatchRule>
+        + evaluate(seeker, posting) : MatchResult
+    }
+
+    JobMatchRule <|.. FieldMatchRule
+    JobMatchRule <|.. ExperienceMatchRule
+    JobMatchRule <|.. EducationMatchRule
+    JobMatchRule <|.. CityMatchRule
+    JobMatchRule <|.. MilitaryMatchRule
+    JobMatchService o-- "5" JobMatchRule
+    JobMatchService ..> MatchResult
+}
+
+package "service.export" #FFF8EC {
+    abstract class AbstractCsvExporter<T> {
+        + export(writer, records) : void
+        # header() : String
+        # row(record) : String
+        # escape(value) : String
+    }
+
+    class JobSeekerCsvExporter
+    class JobPostingCsvExporter
+    class JobApplicationCsvExporter
+
+    AbstractCsvExporter <|-- JobSeekerCsvExporter
+    AbstractCsvExporter <|-- JobPostingCsvExporter
+    AbstractCsvExporter <|-- JobApplicationCsvExporter
+}
+
+package "repository" #F6FAF9 {
+    class JobSeekerSpecifications
+    class JobPostingSpecifications
+    class JobApplicationSpecifications
+}
+@enduml

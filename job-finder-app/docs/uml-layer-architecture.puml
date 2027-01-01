@@ -1,0 +1,79 @@
+@startuml
+!pragma layout smetana
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 11
+skinparam componentStyle rectangle
+skinparam linetype ortho
+
+title PatikaJobs — Layered Architecture (Spring Boot)
+
+package "Presentation" #E8F7F4 {
+    [Thymeleaf UI\nBootstrap 5 · jQuery · custom CSS] as UI
+    [Spring MVC Controllers\nAuthController · SeekerController · AdminController] as MVC
+    [Admin REST API\nspringdoc-openapi / Swagger UI] as API
+}
+
+package "Security" #F5F0FF {
+    [Spring Security 6\nForm login · BCrypt · RBAC · CSRF] as SEC
+    [AccountUserDetailsService\nSuccess handler · Failure handler] as SECH
+}
+
+package "Service Layer" #FFF8EC {
+    [AuthService] as AUTH
+    [JobSeekerService] as SEEK
+    [JobPostingService] as POST
+    [JobApplicationService] as APP
+    [JobMatchService\n+ 5 match rule strategies] as MATCH
+    [DashboardService] as DASH
+    [AuditService] as AUDIT
+    [FilePersistenceListener\nAFTER_COMMIT observer] as LISTEN
+}
+
+package "Persistence Layer" #F0FAF8 {
+    [Spring Data JPA Repositories\n+ Specifications] as REPO
+    [CSV exporters\nTemplate Method] as EXPORT
+    [CsvFileStorageService\njava.nio.file I/O] as FILE
+}
+
+database "H2 file database\n./data/jobdb.mv.db\n(optional PostgreSQL profile)" as DB
+folder "CSV files\ndata/job-seekers.csv\ndata/job-postings.csv\ndata/job-applications.csv" as CSV
+folder "Log files\nlogs/jobfinder.log\nlogs/audit.log" as LOGF
+
+UI --> MVC : HTTP form requests
+API --> SEC
+MVC --> SEC
+SEC --> SECH
+SECH --> AUTH
+MVC --> SEEK
+MVC --> POST
+MVC --> APP
+MVC --> DASH
+API --> SEEK
+API --> POST
+API --> APP
+API --> AUDIT
+API --> DASH
+POST --> MATCH
+APP --> MATCH
+POST --> AUDIT
+APP --> AUDIT
+AUTH --> AUDIT
+POST ..> LISTEN : JobPostingChangedEvent\n(after commit)
+APP ..> LISTEN : ApplicationChangedEvent\n(after commit)
+AUTH ..> LISTEN : JobSeekerRegisteredEvent\n(after commit)
+DASH --> SEEK
+DASH --> POST
+DASH --> APP
+SEEK --> REPO
+POST --> REPO
+APP --> REPO
+AUDIT --> REPO : audit_events
+EXPORT --> REPO : export rows
+LISTEN --> FILE
+FILE --> CSV
+REPO --> DB
+AUDIT ..> LOGF : SLF4J "AUDIT" logger
+@enduml

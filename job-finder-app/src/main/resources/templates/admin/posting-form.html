@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head(${pageTitle})}"></head>
+<body class="app-body">
+<div class="app-shell">
+    <aside th:replace="~{fragments/sidebar :: sidebar('admin', 'postings')}"></aside>
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <div class="app-main">
+        <header th:replace="~{fragments/topbar :: topbar(${currentUserDisplayName}, 'Şirket', 'admin')}"></header>
+
+        <main class="app-content">
+            <a th:href="${editing ? '/admin/postings/' + posting.id : '/admin/postings'}" class="back-link">
+                <i class="bi bi-arrow-left"></i> İlanlara dön
+            </a>
+
+            <div class="row g-4">
+                <div class="col-lg-8">
+                    <section class="panel panel-form">
+                        <div class="panel-header">
+                            <div>
+                                <span class="eyebrow" th:text="${editing ? 'İlan Düzenle' : 'Yeni İlan'}">Yeni İlan</span>
+                                <h3 th:text="${editing ? posting.title : 'Yeni iş ilanı oluşturun'}">Yeni iş ilanı oluşturun</h3>
+                                <p>İlan açıldığında iş arayanların “İş İlanları” ekranında görünür.</p>
+                            </div>
+                        </div>
+
+                        <div th:if="${formError}" class="alert alert-danger app-alert" role="alert">
+                            <i class="bi bi-exclamation-octagon-fill"></i>
+                            <span th:text="${formError}">İlan kaydedilemedi.</span>
+                        </div>
+
+                        <form th:attr="action=${formAction}" th:object="${form}" method="post" data-submit-once>
+                            <div class="form-section-title">İlan bilgileri</div>
+                            <div class="row g-3">
+                                <div class="col-12">
+                                    <label class="form-label" for="title">İlan başlığı</label>
+                                    <div class="input-icon">
+                                        <i class="bi bi-megaphone"></i>
+                                        <input type="text" class="form-control" id="title" th:field="*{title}"
+                                               th:errorclass="is-invalid" placeholder="Örn. Kıdemli Java Backend Developer" required>
+                                    </div>
+                                    <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('title')}" th:errors="*{title}">Hata</div>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label" for="field">Alan</label>
+                                    <div class="input-icon">
+                                        <i class="bi bi-diagram-3"></i>
+                                        <select class="form-select" id="field" th:field="*{field}" th:errorclass="is-invalid" required>
+                                            <option value="">Alan seçin</option>
+                                            <option th:each="f : ${fields}" th:value="${f.name()}" th:text="${f.label}">Yazılım</option>
+                                        </select>
+                                    </div>
+                                    <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('field')}" th:errors="*{field}">Hata</div>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label" for="city">Şehir</label>
+                                    <div class="input-icon">
+                                        <i class="bi bi-geo-alt"></i>
+                                        <select class="form-select" id="city" th:field="*{city}" th:errorclass="is-invalid" required>
+                                            <option value="">Şehir seçin</option>
+                                            <option th:each="c : ${cities}" th:value="${c.name()}" th:text="${c.label}">İstanbul</option>
+                                        </select>
+                                    </div>
+                                    <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('city')}" th:errors="*{city}">Hata</div>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label" for="employmentType">Çalışma türü</label>
+                                    <div class="input-icon">
+                                        <i class="bi bi-clock"></i>
+                                        <select class="form-select" id="employmentType" th:field="*{employmentType}"
+                                                th:errorclass="is-invalid" required>
+                                            <option value="">Tür seçin</option>
+                                            <option th:each="t : ${employmentTypes}" th:value="${t.name()}" th:text="${t.label}">Tam Zamanlı</option>
+                                        </select>
+                                    </div>
+                                    <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('employmentType')}" th:errors="*{employmentType}">Hata</div>
+                                </div>
+                            </div>
+
+                            <div class="form-section-title">Aranılan özellikler</div>
+                            <div class="row g-3">
+                                <div class="col-md-4">
+                                    <label class="form-label" for="minExperienceYears">Minimum deneyim (yıl)</label>
+                                    <div class="input-icon">
+                                        <i class="bi bi-bar-chart"></i>
+                                        <input type="number" class="form-control" id="minExperienceYears"
+                                               th:field="*{minExperienceYears}" th:errorclass="is-invalid" min="0" max="50" required>
+                                    </div>
+                                    <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('minExperienceYears')}" th:errors="*{minExperienceYears}">Hata</div>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label" for="requiredEducation">Minimum eğitim</label>
+                                    <div class="input-icon">
+                                        <i class="bi bi-mortarboard"></i>
+                                        <select class="form-select" id="requiredEducation" th:field="*{requiredEducation}"
+                                                th:errorclass="is-invalid" required>
+                                            <option value="">Eğitim seçin</option>
+                                            <option th:each="e : ${educationLevels}" th:value="${e.name()}" th:text="${e.label}">Lisans</option>
+                                        </select>
+                                    </div>
+                                    <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('requiredEducation')}" th:errors="*{requiredEducation}">Hata</div>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label">Askerlik şartı</label>
+                                    <div class="check-box-card">
+                                        <div class="form-check mb-0">
+                                            <input class="form-check-input" type="checkbox" id="militaryRequired"
+                                                   th:field="*{militaryRequired}">
+                                            <label class="form-check-label" for="militaryRequired">
+                                                Askerliğini yapmış veya muaf adaylar başvurabilir
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label" for="skills">Aranan yetenekler <span class="optional">(virgülle ayırın)</span></label>
+                                    <div class="input-icon">
+                                        <i class="bi bi-lightning-charge"></i>
+                                        <input type="text" class="form-control" id="skills" th:field="*{skills}"
+                                               th:errorclass="is-invalid" placeholder="Java, Spring Boot, SQL" maxlength="500">
+                                    </div>
+                                    <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('skills')}" th:errors="*{skills}">Hata</div>
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label" for="description">İlan açıklaması</label>
+                                    <textarea class="form-control" id="description" th:field="*{description}"
+                                              th:errorclass="is-invalid" rows="5" maxlength="2000"
+                                              placeholder="Pozisyonun sorumlulukları, ekip yapısı ve beklentiler"></textarea>
+                                    <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('description')}" th:errors="*{description}">Hata</div>
+                                </div>
+                            </div>
+
+                            <div class="form-section-title">Maaş aralığı <span class="optional">(isteğe bağlı)</span></div>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label" for="salaryMin">Minimum maaş (₺)</label>
+                                    <div class="input-icon input-money">
+                                        <i class="bi bi-cash-coin"></i>
+                                        <input type="number" class="form-control" id="salaryMin" th:field="*{salaryMin}"
+                                               th:errorclass="is-invalid" step="0.01" min="0" placeholder="70000">
+                                    </div>
+                                    <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('salaryMin')}" th:errors="*{salaryMin}">Hata</div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label" for="salaryMax">Maksimum maaş (₺)</label>
+                                    <div class="input-icon input-money">
+                                        <i class="bi bi-cash-stack"></i>
+                                        <input type="number" class="form-control" id="salaryMax" th:field="*{salaryMax}"
+                                               th:errorclass="is-invalid" step="0.01" min="0" placeholder="100000">
+                                    </div>
+                                    <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('salaryMax')}" th:errors="*{salaryMax}">Hata</div>
+                                </div>
+                            </div>
+
+                            <div class="form-actions">
+                                <button type="submit" class="btn btn-brand">
+                                    <i class="bi bi-check2-circle"></i> <span th:text="${editing ? 'Değişiklikleri Kaydet' : 'İlanı Yayınla'}">İlanı Yayınla</span>
+                                </button>
+                                <a th:href="${editing ? '/admin/postings/' + posting.id : '/admin/postings'}" class="btn btn-soft">Vazgeç</a>
+                            </div>
+                        </form>
+                    </section>
+                </div>
+
+                <div class="col-lg-4">
+                    <section class="panel">
+                        <div class="panel-header">
+                            <div>
+                                <h3>İlan İpuçları</h3>
+                                <p>Daha fazla başvuru için</p>
+                            </div>
+                        </div>
+                        <ol class="step-list">
+                            <li>
+                                <span class="step-no">1</span>
+                                <div><strong>Net başlık</strong><p>Pozisyon adı ve seviyeyi başlıkta belirtin.</p></div>
+                            </li>
+                            <li>
+                                <span class="step-no">2</span>
+                                <div><strong>Gerçekçi şartlar</strong><p>Minimum deneyim ve eğitim seviyesi adayların uygunluk puanını doğrudan etkiler.</p></div>
+                            </li>
+                            <li>
+                                <span class="step-no">3</span>
+                                <div><strong>Yetenekleri ayırın</strong><p>Virgülle ayrılan yetenekler aday filtrelerinde ve eşleşme puanında görünür.</p></div>
+                            </li>
+                        </ol>
+                        <div class="info-callout mt-3">
+                            <i class="bi bi-shield-check"></i>
+                            <span>İlan kapatıldığında yeni başvuru alınmaz; mevcut başvurular korunur.</span>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </main>
+
+        <footer class="app-footer">
+            <span>PatikaJobs · Spring Boot iş bulma projesi</span>
+            <span>© 2027</span>
+        </footer>
+    </div>
+</div>
+<div th:replace="~{fragments/scripts :: scripts}"></div>
+</body>
+</html>

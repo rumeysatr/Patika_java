@@ -1,0 +1,16 @@
+# Optional PostgreSQL profile:
+#   mvn spring-boot:run -Dspring-boot.run.profiles=postgres
+# or run docker-compose.yml first.
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/jobdb}
+    username: ${DB_USERNAME:job}
+    password: ${DB_PASSWORD:job}
+    driver-class-name: org.postgresql.Driver
+  h2:
+    console:
+      enabled: false
+  jpa:
+    hibernate:
+      ddl-auto: update
+    database-platform: org.hibernate.dialect.PostgreSQLDialect

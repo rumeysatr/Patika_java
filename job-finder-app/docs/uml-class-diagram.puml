@@ -1,0 +1,283 @@
+@startuml
+!pragma layout smetana
+skinparam backgroundColor #FFFFFF
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam roundcorner 6
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 11
+skinparam classFontStyle bold
+skinparam packageStyle rectangle
+skinparam linetype ortho
+skinparam nodesep 26
+skinparam ranksep 30
+
+title PatikaJobs — UML Class Diagram: Domain Model & Repositories
+
+package "domain" #F0FAF8 {
+    abstract class BaseEntity {
+        - id : Long
+        - createdAt : LocalDateTime
+        # onCreate() : void
+    }
+
+    class Admin {
+        - username : String
+        - fullName : String
+        - email : String
+        - companyName : String
+        - title : String
+        - website : String
+        - passwordHash : String
+        - enabled : boolean
+        - jobSeekers : List<JobSeeker>
+        - jobPostings : List<JobPosting>
+    }
+
+    class JobSeeker {
+        - username : String
+        - firstName : String
+        - lastName : String
+        - email : String
+        - phone : String
+        - city : City
+        - field : JobField
+        - experienceYears : int
+        - educationLevel : EducationLevel
+        - militaryStatus : MilitaryStatus
+        - skills : String
+        - workExperience : String
+        - about : String
+        - passwordHash : String
+        - accountStatus : AccountStatus
+        - failedLoginAttempts : int
+        - lastLoginAt : LocalDateTime
+        - lastLoginIp : String
+        - admin : Admin
+        - applications : List<JobApplication>
+        - version : Long
+        + getFullName() : String
+        + isBlocked() : boolean
+    }
+
+    class JobPosting {
+        - title : String
+        - company : Admin
+        - field : JobField
+        - city : City
+        - employmentType : EmploymentType
+        - minExperienceYears : int
+        - requiredEducation : EducationLevel
+        - militaryRequired : boolean
+        - skills : String
+        - description : String
+        - salaryMin : BigDecimal
+        - salaryMax : BigDecimal
+        - status : PostingStatus
+        - applications : List<JobApplication>
+        - version : Long
+        + close() : void
+        + reopen() : void
+    }
+
+    class JobApplication {
+        - referenceNo : String
+        - posting : JobPosting
+        - applicant : JobSeeker
+        - status : ApplicationStatus
+        - coverLetter : String
+        - reviewedBy : Admin
+        - reviewedAt : LocalDateTime
+        - updatedAt : LocalDateTime
+        - version : Long
+        + withdraw() : void
+        + changeStatus(target, reviewer, when) : void
+    }
+
+    class AuditEvent {
+        - type : AuditEventType
+        - actorUsername : String
+        - jobSeeker : JobSeeker
+        - referenceNo : String
+        - message : String
+        - ipAddress : String
+    }
+
+    enum Role {
+        ADMIN
+        JOB_SEEKER
+    }
+
+    enum AccountStatus {
+        ACTIVE
+        BLOCKED
+    }
+
+    enum JobField {
+        SOFTWARE
+        DATA
+        PRODUCT
+        DESIGN
+        SALES
+        MARKETING
+        FINANCE
+        HUMAN_RESOURCES
+        OPERATIONS
+        SUPPORT
+    }
+
+    enum City {
+        ISTANBUL
+        ANKARA
+        IZMIR
+        BURSA
+        ANTALYA
+        KOCAELI
+        ADANA
+        KONYA
+        GAZIANTEP
+        TRABZON
+        ESKISEHIR
+        MERSIN
+    }
+
+    enum EducationLevel {
+        PRIMARY
+        HIGH_SCHOOL
+        ASSOCIATE
+        BACHELOR
+        MASTER
+        DOCTORATE
+    }
+
+    enum MilitaryStatus {
+        DONE
+        NOT_DONE
+        DEFERRED
+        EXEMPT
+    }
+
+    enum EmploymentType {
+        FULL_TIME
+        PART_TIME
+        CONTRACT
+        INTERN
+    }
+
+    enum PostingStatus {
+        OPEN
+        CLOSED
+    }
+
+    enum ApplicationStatus {
+        PENDING
+        REVIEWING
+        ACCEPTED
+        REJECTED
+        WITHDRAWN
+    }
+
+    enum AuditEventType {
+        REGISTER
+        LOGIN_SUCCESS
+        LOGIN_FAILED
+        LOGIN_BLOCKED
+        ADMIN_LOGIN
+        PROFILE_UPDATED
+        JOB_SEEKER_UNLOCKED
+        POSTING_CREATED
+        POSTING_UPDATED
+        POSTING_CLOSED
+        POSTING_REOPENED
+        APPLICATION_SUBMITTED
+        APPLICATION_STATUS_CHANGED
+        APPLICATION_WITHDRAWN
+        EXPORT
+    }
+
+    BaseEntity <|-- Admin
+    BaseEntity <|-- JobSeeker
+    BaseEntity <|-- JobPosting
+    BaseEntity <|-- JobApplication
+    BaseEntity <|-- AuditEvent
+
+    Admin "1" -- "0..*" JobSeeker : owns\n(admin_id)
+    Admin "1" -- "0..*" JobPosting : publishes\n(company_id)
+    JobSeeker "1" -- "0..*" JobApplication : applies
+    JobPosting "1" -- "0..*" JobApplication : receives
+    Admin "0..1" -- "0..*" JobApplication : reviews
+    JobSeeker "0..1" -- "0..*" AuditEvent : seeker events
+
+    JobSeeker --> City
+    JobSeeker --> JobField
+    JobSeeker --> EducationLevel
+    JobSeeker --> MilitaryStatus
+    JobSeeker --> AccountStatus
+    JobPosting --> JobField
+    JobPosting --> City
+    JobPosting --> EmploymentType
+    JobPosting --> EducationLevel
+    JobPosting --> PostingStatus
+    JobApplication --> ApplicationStatus
+    AuditEvent --> AuditEventType
+    Admin ..> Role
+}
+
+package "repository" #F6FAF9 {
+    interface AdminRepository {
+        + findByUsernameIgnoreCase(username) : Optional<Admin>
+        + findFirstByOrderByIdAsc() : Optional<Admin>
+    }
+
+    interface JobSeekerRepository {
+        + findByIdForUpdate(id) : Optional<JobSeeker>
+        + findAllByAdminIdOrderById(adminId) : List<JobSeeker>
+        + findAll(spec, pageable) : Page<JobSeeker>
+    }
+
+    interface JobPostingRepository {
+        + findByIdForUpdate(id) : Optional<JobPosting>
+        + findAllByCompanyId(companyId, pageable) : Page<JobPosting>
+        + findByStatusOrderByCreatedAtDesc(status) : List<JobPosting>
+    }
+
+    interface JobApplicationRepository {
+        + findByIdForUpdate(id) : Optional<JobApplication>
+        + existsByPostingIdAndApplicantId(postingId, applicantId) : boolean
+        + findAll(spec, pageable) : Page<JobApplication>
+    }
+
+    interface AuditEventRepository {
+        + findAllNewest(pageable) : Page<AuditEvent>
+        + findSeekerLoginsInRange(type, from, to, pageable) : Page<AuditEvent>
+    }
+
+    class JobSeekerSpecifications {
+        + {static} belongsToAdmin(adminId) : Specification<JobSeeker>
+        + {static} matches(text) : Specification<JobSeeker>
+        + {static} hasMilitaryStatus(status) : Specification<JobSeeker>
+        + {static} minExperience(years) : Specification<JobSeeker>
+    }
+
+    class JobPostingSpecifications {
+        + {static} suitableFor(seeker) : Specification<JobPosting>
+        + {static} isOpen() : Specification<JobPosting>
+        + {static} hasField(field) : Specification<JobPosting>
+    }
+
+    class JobApplicationSpecifications {
+        + {static} belongsToCompany(companyId) : Specification<JobApplication>
+        + {static} hasStatus(status) : Specification<JobApplication>
+    }
+}
+
+JobSeekerRepository ..> JobSeeker
+JobPostingRepository ..> JobPosting
+JobApplicationRepository ..> JobApplication
+AuditEventRepository ..> AuditEvent
+AdminRepository ..> Admin
+JobSeekerRepository ..> JobSeekerSpecifications
+JobPostingRepository ..> JobPostingSpecifications
+JobApplicationRepository ..> JobApplicationSpecifications
+JobSeekerRepository ..> Admin : INNER JOIN\n(admin_id)
+@enduml

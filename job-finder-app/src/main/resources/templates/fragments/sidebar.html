@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<body>
+<aside th:fragment="sidebar(role, active)" class="app-sidebar" id="appSidebar">
+    <div class="sidebar-brand">
+        <a th:href="@{/}" class="brand-link">
+            <span class="brand-mark"><i class="bi bi-briefcase-fill"></i></span>
+            <span class="brand-text">Patika<span>Jobs</span></span>
+        </a>
+    </div>
+
+    <nav class="sidebar-nav" aria-label="Ana menü">
+        <div class="nav-label" th:text="${role == 'admin'} ? 'Şirket' : 'İş Arayan'">Menü</div>
+
+        <th:block th:if="${role == 'seeker'}">
+            <a th:href="@{/seeker/dashboard}" class="nav-item"
+               th:classappend="${active == 'dashboard'} ? ' active' : ''">
+                <i class="bi bi-grid-1x2"></i><span>Panel</span>
+            </a>
+            <a th:href="@{/seeker/jobs}" class="nav-item"
+               th:classappend="${active == 'jobs'} ? ' active' : ''">
+                <i class="bi bi-briefcase"></i><span>İş İlanları</span>
+            </a>
+            <a th:href="@{/seeker/applications}" class="nav-item"
+               th:classappend="${active == 'applications'} ? ' active' : ''">
+                <i class="bi bi-send-check"></i><span>Başvurularım</span>
+            </a>
+            <a th:href="@{/seeker/profile}" class="nav-item"
+               th:classappend="${active == 'profile'} ? ' active' : ''">
+                <i class="bi bi-person"></i><span>Profilim</span>
+            </a>
+        </th:block>
+
+        <th:block th:if="${role == 'admin'}">
+            <a th:href="@{/admin/dashboard}" class="nav-item"
+               th:classappend="${active == 'dashboard'} ? ' active' : ''">
+                <i class="bi bi-speedometer2"></i><span>Şirket Paneli</span>
+            </a>
+            <a th:href="@{/admin/candidates}" class="nav-item"
+               th:classappend="${active == 'candidates'} ? ' active' : ''">
+                <i class="bi bi-people"></i><span>Aday Havuzu</span>
+            </a>
+            <a th:href="@{/admin/postings}" class="nav-item"
+               th:classappend="${active == 'postings'} ? ' active' : ''">
+                <i class="bi bi-megaphone"></i><span>İlanlar</span>
+            </a>
+            <a th:href="@{/admin/applications}" class="nav-item"
+               th:classappend="${active == 'applications'} ? ' active' : ''">
+                <i class="bi bi-inbox"></i><span>Başvurular</span>
+            </a>
+            <a th:href="@{/admin/audits}" class="nav-item"
+               th:classappend="${active == 'audits'} ? ' active' : ''">
+                <i class="bi bi-clipboard-check"></i><span>Denetim Kayıtları</span>
+            </a>
+            <a th:href="@{/swagger-ui.html}" target="_blank" rel="noopener" class="nav-item">
+                <i class="bi bi-code-slash"></i><span>API Dokümantasyonu</span>
+                <i class="bi bi-box-arrow-up-right nav-external"></i>
+            </a>
+        </th:block>
+    </nav>
+
+    <div class="sidebar-footer">
+        <div class="secure-note">
+            <i class="bi bi-shield-check"></i>
+            <div>
+                <strong>Güvenli oturum</strong>
+                <small>Spring Security · BCrypt</small>
+            </div>
+        </div>
+        <span class="sidebar-version">v1.0 · Spring Boot 3.5</span>
+    </div>
+</aside>
+</body>
+</html>

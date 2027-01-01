@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<body>
+<article th:fragment="jobCard(job)" class="job-card">
+    <div class="job-card-main">
+        <div class="job-card-head">
+            <div>
+                <span class="job-company" th:text="${job.companyName}">Patika Teknoloji A.Ş.</span>
+                <h3>
+                    <a th:href="@{/seeker/jobs/{id}(id=${job.id})}" th:text="${job.title}">Kıdemli Java Backend Developer</a>
+                </h3>
+            </div>
+            <div th:if="${job.matchScore != null}" class="match-ring"
+                 th:classappend="${job.matchScore >= 80 ? ' match-high' : (job.matchScore >= 50 ? ' match-mid' : ' match-low')}"
+                 th:style="|--score: ${job.matchScore}|"
+                 th:title="|Uygunluk puanı: %${job.matchScore}|">
+                <span th:text="|%${job.matchScore}|">85%</span>
+            </div>
+        </div>
+
+        <div class="job-meta">
+            <span><i class="bi bi-diagram-3"></i><span th:text="${job.fieldLabel}">Yazılım</span></span>
+            <span><i class="bi bi-geo-alt"></i><span th:text="${job.cityLabel}">İstanbul</span></span>
+            <span><i class="bi bi-clock"></i><span th:text="${job.employmentTypeLabel}">Tam Zamanlı</span></span>
+            <span><i class="bi bi-bar-chart"></i><span th:text="|${job.minExperienceYears}+ yıl deneyim|">4+ yıl deneyim</span></span>
+            <span><i class="bi bi-mortarboard"></i><span th:text="${job.educationLabel}">Lisans</span></span>
+            <span th:if="${job.militaryRequired}" class="meta-warning"><i class="bi bi-shield"></i> Askerlik şartı</span>
+        </div>
+
+        <div class="skill-chips" th:if="${job.skills != null and !job.skills.isEmpty()}">
+            <span class="skill-chip" th:each="skill : ${#strings.arraySplit(job.skills, ',')}"
+                  th:text="${#strings.trim(skill)}">Java</span>
+        </div>
+
+        <div class="job-card-foot">
+            <span class="salary-range"
+                  th:text="${job.salaryMin != null and job.salaryMax != null ? @money.format(job.salaryMin) + ' - ' + @money.format(job.salaryMax) : 'Maaş belirtilmemiş'}">₺70.000,00 - ₺100.000,00</span>
+            <a th:href="@{/seeker/jobs/{id}(id=${job.id})}" class="btn btn-sm btn-brand">
+                İlanı İncele <i class="bi bi-arrow-right"></i>
+            </a>
+        </div>
+    </div>
+</article>
+</body>
+</html>

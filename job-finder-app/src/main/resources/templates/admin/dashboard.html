@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head(${pageTitle})}"></head>
+<body class="app-body">
+<div class="app-shell">
+    <aside th:replace="~{fragments/sidebar :: sidebar('admin', 'dashboard')}"></aside>
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <div class="app-main">
+        <header th:replace="~{fragments/topbar :: topbar(${currentUserDisplayName}, 'Şirket', 'admin')}"></header>
+
+        <main class="app-content">
+            <div th:replace="~{fragments/flash :: flash}"></div>
+
+            <section class="page-intro">
+                <div>
+                    <span class="eyebrow">Genel Bakış</span>
+                    <h2>Şirket paneline hoş geldiniz</h2>
+                    <p th:text="|${todayLabel} · Aday, ilan ve başvuru verileri canlı olarak veritabanından okunur.|">01 Ocak 2027</p>
+                </div>
+                <div class="page-intro-actions">
+                    <a th:href="@{/admin/postings/new}" class="btn btn-soft">
+                        <i class="bi bi-plus-lg"></i> Yeni İlan
+                    </a>
+                    <a th:href="@{/admin/candidates}" class="btn btn-brand">
+                        <i class="bi bi-people"></i> Aday Havuzu
+                    </a>
+                </div>
+            </section>
+
+            <div class="row g-3">
+                <div class="col-sm-6 col-xl-3">
+                    <div class="stat-card">
+                        <span class="stat-icon stat-icon-teal"><i class="bi bi-people"></i></span>
+                        <div class="stat-body">
+                            <span class="stat-label">Aday Havuzu</span>
+                            <strong class="stat-value" th:text="${dashboard.candidateCount}">5</strong>
+                            <small class="stat-note">Kayıtlı iş arayan</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-xl-3">
+                    <div class="stat-card">
+                        <span class="stat-icon stat-icon-amber"><i class="bi bi-megaphone"></i></span>
+                        <div class="stat-body">
+                            <span class="stat-label">Açık İlan</span>
+                            <strong class="stat-value" th:text="${dashboard.openPostingCount}">6</strong>
+                            <small class="stat-note" th:text="|Toplam ${dashboard.totalPostingCount} ilan|">Toplam 7 ilan</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-xl-3">
+                    <div class="stat-card">
+                        <span class="stat-icon stat-icon-sky"><i class="bi bi-inbox"></i></span>
+                        <div class="stat-body">
+                            <span class="stat-label">Toplam Başvuru</span>
+                            <strong class="stat-value" th:text="${dashboard.applicationCount}">6</strong>
+                            <small class="stat-note" th:text="|${dashboard.pendingApplicationCount} tanesi bekliyor|">2 tanesi bekliyor</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-xl-3">
+                    <div class="stat-card">
+                        <span class="stat-icon stat-icon-green"><i class="bi bi-box-arrow-in-right"></i></span>
+                        <div class="stat-body">
+                            <span class="stat-label">Bugün Giriş Yapan</span>
+                            <strong class="stat-value" th:text="${dashboard.todayLoginCount}">2</strong>
+                            <small class="stat-note">İş arayan oturumları</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-4 mt-1">
+                <div class="col-xl-7">
+                    <section class="panel h-100">
+                        <div class="panel-header">
+                            <div>
+                                <h3>Adayların Alan Dağılımı</h3>
+                                <p>Kayıtlı iş arayanların alanlarına göre payı</p>
+                            </div>
+                            <span class="badge-soft badge-info">Stream API</span>
+                        </div>
+                        <div class="chart-bars" th:if="${!#lists.isEmpty(dashboard.fieldDistribution)}">
+                            <div class="chart-col" th:each="stat : ${dashboard.fieldDistribution}">
+                                <span class="chart-value" th:text="|${stat.candidateCount} aday|">2 aday</span>
+                                <div class="chart-bar-wrap">
+                                    <div class="chart-bar"
+                                         th:style="|height: ${stat.sharePercent > 0 ? stat.sharePercent : 4}%|"
+                                         th:title="|${stat.fieldLabel} · ${stat.candidateCount} aday · %${stat.sharePercent}|"></div>
+                                </div>
+                                <span class="chart-label" th:text="${stat.fieldLabel}">Yazılım</span>
+                                <span class="chart-count" th:text="|%${stat.sharePercent}|">%40</span>
+                            </div>
+                        </div>
+                        <div th:if="${#lists.isEmpty(dashboard.fieldDistribution)}" class="empty-state">
+                            <i class="bi bi-bar-chart"></i>
+                            <strong>Veri yok</strong>
+                        </div>
+                    </section>
+                </div>
+
+                <div class="col-xl-5">
+                    <section class="panel h-100">
+                        <div class="panel-header">
+                            <div>
+                                <h3>Yeni Adaylar</h3>
+                                <p>Son kayıt olan iş arayanlar</p>
+                            </div>
+                            <a th:href="@{/admin/candidates}" class="btn btn-sm btn-soft">Tümü <i class="bi bi-arrow-right"></i></a>
+                        </div>
+                        <ul class="candidate-list">
+                            <li th:each="candidate : ${dashboard.recentCandidates}">
+                                <span class="mini-avatar" th:text="${#strings.substring(candidate.fullName, 0, 1)}">A</span>
+                                <div class="candidate-list-info">
+                                    <a th:href="@{/admin/candidates/{id}(id=${candidate.id})}" th:text="${candidate.fullName}">Ayşe Yılmaz</a>
+                                    <small th:text="|${candidate.fieldLabel} · ${candidate.experienceYears} yıl · ${candidate.cityLabel}|">Yazılım · 5 yıl · İstanbul</small>
+                                </div>
+                                <span class="badge-soft badge-muted" th:text="${candidate.militaryLabel}">Yapıldı</span>
+                            </li>
+                            <li th:if="${#lists.isEmpty(dashboard.recentCandidates)}">
+                                <div class="empty-state compact">
+                                    <i class="bi bi-people"></i>
+                                    <span>Henüz aday yok.</span>
+                                </div>
+                            </li>
+                        </ul>
+                    </section>
+                </div>
+            </div>
+
+            <div class="row g-4 mt-1">
+                <div class="col-xl-6">
+                    <section class="panel h-100">
+                        <div class="panel-header">
+                            <div>
+                                <h3>Son İlanlar</h3>
+                                <p>Yayınlanan en yeni ilanlar</p>
+                            </div>
+                            <a th:href="@{/admin/postings}" class="btn btn-sm btn-soft">Tümü <i class="bi bi-arrow-right"></i></a>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table app-table align-middle mb-0">
+                                <thead>
+                                <tr>
+                                    <th>İlan</th>
+                                    <th>Kategori</th>
+                                    <th class="text-end">Başvuru</th>
+                                    <th>Durum</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr th:each="posting : ${dashboard.recentPostings}">
+                                    <td>
+                                        <a class="table-link" th:href="@{/admin/postings/{id}(id=${posting.id})}">
+                                            <strong th:text="${posting.title}">Kıdemli Java Backend Developer</strong>
+                                        </a>
+                                        <small th:text="${posting.companyName}">Patika Teknoloji A.Ş.</small>
+                                    </td>
+                                    <td>
+                                        <span class="cell-strong" th:text="${posting.fieldLabel}">Yazılım</span>
+                                        <small class="cell-sub" th:text="${posting.cityLabel}">İstanbul</small>
+                                    </td>
+                                    <td class="text-end"><strong th:text="${posting.applicationCount}">2</strong></td>
+                                    <td>
+                                        <span class="badge-soft"
+                                              th:classappend="${posting.status.name() == 'OPEN'} ? ' badge-success' : ' badge-muted'"
+                                              th:text="${posting.statusLabel}">Açık</span>
+                                    </td>
+                                </tr>
+                                <tr th:if="${#lists.isEmpty(dashboard.recentPostings)}">
+                                    <td colspan="4">
+                                        <div class="empty-state">
+                                            <i class="bi bi-megaphone"></i>
+                                            <strong>Henüz ilan yok</strong>
+                                        </div>
+                                    </td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+                </div>
+
+                <div class="col-xl-6">
+                    <section class="panel h-100">
+                        <div class="panel-header">
+                            <div>
+                                <h3>Son Başvurular</h3>
+                                <p>Adaylardan gelen en yeni başvurular</p>
+                            </div>
+                            <a th:href="@{/admin/applications}" class="btn btn-sm btn-soft">Tümü <i class="bi bi-arrow-right"></i></a>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table app-table align-middle mb-0">
+                                <thead>
+                                <tr>
+                                    <th>Aday</th>
+                                    <th>İlan</th>
+                                    <th class="text-end">Eşleşme</th>
+                                    <th>Durum</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr th:each="app : ${dashboard.recentApplications}">
+                                    <td>
+                                        <div class="customer-cell">
+                                            <span class="mini-avatar" th:text="${#strings.substring(app.applicantName, 0, 1)}">A</span>
+                                            <div>
+                                                <a class="table-link" th:href="@{/admin/candidates/{id}(id=${app.applicantId})}">
+                                                    <strong th:text="${app.applicantName}">Ayşe Yılmaz</strong>
+                                                </a>
+                                                <small th:text="|${app.applicantExperienceYears} yıl · ${app.applicantFieldLabel}|">5 yıl · Yazılım</small>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <span class="cell-strong" th:text="${app.postingTitle}">Kıdemli Java Backend Developer</span>
+                                        <small class="cell-sub" th:text="${app.companyName}">Patika Teknoloji A.Ş.</small>
+                                    </td>
+                                    <td class="text-end">
+                                        <span th:if="${app.matchScore != null}" class="score-badge"
+                                              th:classappend="${app.matchScore >= 80 ? ' score-high' : (app.matchScore >= 50 ? ' score-mid' : ' score-low')}"
+                                              th:text="|%${app.matchScore}|">%100</span>
+                                    </td>
+                                    <td>
+                                        <span class="badge-soft"
+                                              th:classappend="${app.status.name() == 'ACCEPTED' ? ' badge-success' : (app.status.name() == 'PENDING' ? ' badge-warning' : (app.status.name() == 'REVIEWING' ? ' badge-info' : ' badge-danger'))}"
+                                              th:text="${app.statusLabel}">Bekliyor</span>
+                                    </td>
+                                </tr>
+                                <tr th:if="${#lists.isEmpty(dashboard.recentApplications)}">
+                                    <td colspan="4">
+                                        <div class="empty-state">
+                                            <i class="bi bi-inbox"></i>
+                                            <strong>Henüz başvuru yok</strong>
+                                        </div>
+                                    </td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </main>
+
+        <footer class="app-footer">
+            <span>PatikaJobs · Spring Boot iş bulma projesi</span>
+            <span>© 2027</span>
+        </footer>
+    </div>
+</div>
+<div th:replace="~{fragments/scripts :: scripts}"></div>
+</body>
+</html>

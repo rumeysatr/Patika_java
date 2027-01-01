@@ -1,0 +1,53 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 11
+skinparam sequenceParticipantPadding 18
+autonumber
+
+title PatikaJobs — Sequence Diagram: Applying to a Job Posting
+
+actor "Job Seeker" as Seeker
+participant "SeekerController" as Controller
+participant "JobApplicationService\n(Facade)" as Service
+database "JobPosting\nRepository" as PR
+database "JobSeeker\nRepository" as SR
+participant "JobMatchService" as Match
+participant "ApplicationReference\nGenerator" as Ref
+database "JobApplication\nRepository" as AR
+participant "AuditService" as Audit
+participant "EventPublisher" as Events
+participant "FilePersistence\nListener" as Listener
+database "data/job-applications.csv" as CSV
+
+Seeker -> Controller : POST /seeker/jobs/{id}/apply\n(coverLetter)
+Controller -> Service : apply(postingId, seekerId, coverLetter, ip)
+activate Service
+Service -> PR : findByIdForUpdate(postingId)
+PR --> Service : posting
+Service -> Service : check status == OPEN
+Service -> SR : findByIdForUpdate(seekerId)
+SR --> Service : seeker
+Service -> Service : check not blocked
+Service -> AR : existsByPostingIdAndApplicantId(...)
+AR --> Service : false
+Service -> Ref : next()
+Ref --> Service : APP-...
+Service -> AR : save(JobApplication PENDING)
+AR --> Service : application with id
+Service -> Audit : recordApplicationSubmitted(application, ip)
+Audit -> Audit : audit_events + logs/audit.log
+Service -> Events : publish(ApplicationChangedEvent PENDING)
+Service --> Controller : application
+deactivate Service
+Events --> Listener : AFTER_COMMIT
+Listener -> CSV : append PENDING row
+Controller --> Seeker : redirect /seeker/applications + flash
+
+note over Controller, Seeker
+  Match score shown on list/detail pages is calculated separately by
+  JobMatchService using the five JobMatchRule strategies.
+end note
+@enduml

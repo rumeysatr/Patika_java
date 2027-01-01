@@ -1,0 +1,123 @@
+@startuml
+!pragma layout smetana
+skinparam backgroundColor #FFFFFF
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam roundcorner 6
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 11
+skinparam classFontStyle bold
+skinparam packageStyle rectangle
+skinparam linetype ortho
+skinparam nodesep 26
+skinparam ranksep 30
+
+title PatikaJobs — UML Class Diagram: Service Layer
+
+package "service" #FFF8EC {
+    class AuthService {
+        + MAX_LOGIN_ATTEMPTS : int = 3
+        + register(command, ip) : JobSeeker
+        + recordFailedLogin(username, ip) : LoginOutcome
+        + recordSuccessfulLogin(username, ip) : void
+    }
+
+    class JobSeekerService {
+        + getEntity(jobSeekerId) : JobSeeker
+        + getProfileDetail(jobSeekerId) : JobSeekerDetail
+        + updateProfile(command, ip) : void
+        + findCandidateViews(adminId, query, field, city, education, military, minExperience, status, pageable) : Page<JobSeekerSummary>
+        + unlockSeeker(jobSeekerId, adminUsername, ip) : void
+        + exportRecords(adminId) : List<JobSeekerFileRecord>
+    }
+
+    class JobPostingService {
+        + create(command, adminUsername, ip) : JobPosting
+        + update(postingId, command, adminUsername, ip) : JobPosting
+        + close(postingId, adminUsername, ip) : void
+        + reopen(postingId, adminUsername, ip) : void
+        + findOpenPostingViews(seeker, query, field, city, employmentType, suitableOnly, pageable) : Page<JobPostingView>
+        + getPostingForSeeker(postingId, seeker) : JobPostingView
+        + findRecommendedForSeeker(seeker, limit) : List<JobPostingView>
+    }
+
+    class JobApplicationService {
+        + apply(postingId, jobSeekerId, coverLetter, ip) : JobApplication
+        + withdraw(applicationId, jobSeekerId, ip) : JobApplication
+        + updateStatus(applicationId, targetStatus, adminUsername, ip) : JobApplication
+        + findForSeeker(jobSeekerId, status, pageable) : Page<JobApplicationView>
+        + findForAdmin(companyId, status, postingId, pageable) : Page<JobApplicationView>
+    }
+
+    class JobMatchService {
+        - rules : List<JobMatchRule>
+        + evaluate(seeker, posting) : MatchResult
+    }
+
+    class DashboardService {
+        + seekerDashboard(jobSeekerId) : JobSeekerDashboard
+        + adminDashboard(adminId) : AdminDashboard
+    }
+
+    class AuditService {
+        + recordRegistration(seeker, ip) : AuditEvent
+        + recordPostingCreated(posting, admin, ip) : AuditEvent
+        + recordApplicationSubmitted(application, ip) : AuditEvent
+        + findAudits(type, pageable) : Page<AuditView>
+        + findTodaySeekerLogins(pageable) : Page<LoginEventView>
+    }
+
+    class ViewMapper {
+        + toSeekerSummary(seeker) : JobSeekerSummary
+        + toSeekerDetail(seeker, stats...) : JobSeekerDetail
+        + toPostingView(posting, match, count) : JobPostingView
+        + toApplicationView(application, score) : JobApplicationView
+        + toAuditView(event) : AuditView
+    }
+
+    class ApplicationReferenceGenerator {
+        + next() : String
+    }
+
+    interface FileStorageService {
+        + appendJobSeekerRecord(record) : void
+        + appendJobPostingRecord(record) : void
+        + appendApplicationRecord(record) : void
+    }
+
+    class CsvFileStorageService
+    class FilePersistenceListener {
+        + onJobSeekerRegistered(event) : void
+        + onJobPostingChanged(event) : void
+        + onApplicationChanged(event) : void
+    }
+
+    class JobSeekerRegisteredEvent
+    class JobPostingChangedEvent
+    class ApplicationChangedEvent
+}
+
+AuthService --> AuditService
+AuthService ..> JobSeekerRegisteredEvent
+JobSeekerService --> AuditService
+JobSeekerService --> ViewMapper
+JobPostingService --> JobMatchService
+JobPostingService --> AuditService
+JobPostingService --> ViewMapper
+JobPostingService ..> JobPostingChangedEvent
+JobApplicationService --> JobMatchService
+JobApplicationService --> AuditService
+JobApplicationService --> ViewMapper
+JobApplicationService --> ApplicationReferenceGenerator
+JobApplicationService ..> ApplicationChangedEvent
+DashboardService --> JobSeekerService
+DashboardService --> JobPostingService
+DashboardService --> JobApplicationService
+DashboardService --> AuditService
+AuditService --> ViewMapper
+CsvFileStorageService ..|> FileStorageService
+FilePersistenceListener --> FileStorageService
+FilePersistenceListener ..> JobSeekerRegisteredEvent
+FilePersistenceListener ..> JobPostingChangedEvent
+FilePersistenceListener ..> ApplicationChangedEvent
+@enduml

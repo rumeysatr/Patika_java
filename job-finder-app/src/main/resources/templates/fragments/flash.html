@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="flash">
+    <div th:if="${success}" class="alert alert-success alert-dismissible fade show app-alert" role="status">
+        <i class="bi bi-check-circle-fill"></i>
+        <span th:text="${success}">İşlem başarılı.</span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+    </div>
+    <div th:if="${error}" class="alert alert-danger alert-dismissible fade show app-alert" role="alert">
+        <i class="bi bi-exclamation-octagon-fill"></i>
+        <span th:text="${error}">Bir hata oluştu.</span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+    </div>
+    <div th:if="${warning}" class="alert alert-warning alert-dismissible fade show app-alert" role="alert">
+        <i class="bi bi-exclamation-triangle-fill"></i>
+        <span th:text="${warning}">Dikkat.</span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+    </div>
+    <div th:if="${info}" class="alert alert-info alert-dismissible fade show app-alert" role="status">
+        <i class="bi bi-info-circle-fill"></i>
+        <span th:text="${info}">Bilgi.</span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+    </div>
+</div>
+</body>
+</html>

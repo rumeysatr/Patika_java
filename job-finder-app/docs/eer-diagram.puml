@@ -1,0 +1,118 @@
+@startuml
+!pragma layout smetana
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 6
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 11
+skinparam linetype ortho
+hide circle
+hide methods
+
+title PatikaJobs — Database EER Diagram (H2 / PostgreSQL)
+
+entity "ADMINS" as admins #F0FAF8 {
+    * id : BIGINT <<PK, IDENTITY>>
+    --
+    * username : VARCHAR(50) <<UNIQUE>>
+    * full_name : VARCHAR(120)
+    * email : VARCHAR(120) <<UNIQUE>>
+    * company_name : VARCHAR(150)
+    title : VARCHAR(100)
+    website : VARCHAR(150)
+    * password_hash : VARCHAR(100)
+    * enabled : BOOLEAN
+    * created_at : TIMESTAMP
+}
+
+entity "JOB_SEEKERS" as seekers #FFF8EC {
+    * id : BIGINT <<PK, IDENTITY>>
+    --
+    * username : VARCHAR(50) <<UNIQUE>>
+    * first_name : VARCHAR(60)
+    * last_name : VARCHAR(60)
+    * email : VARCHAR(120) <<UNIQUE>>
+    phone : VARCHAR(20)
+    * city : VARCHAR(30) <<enum City>>
+    * field : VARCHAR(30) <<enum JobField>>
+    * experience_years : INT
+    * education_level : VARCHAR(20) <<enum EducationLevel>>
+    * military_status : VARCHAR(20) <<enum MilitaryStatus>>
+    skills : VARCHAR(500)
+    work_experience : VARCHAR(1500)
+    about : VARCHAR(500)
+    * password_hash : VARCHAR(100)
+    * account_status : VARCHAR(20) <<ACTIVE | BLOCKED>>
+    * failed_login_attempts : INT
+    last_login_at : TIMESTAMP
+    last_login_ip : VARCHAR(45)
+    * created_at : TIMESTAMP
+    * admin_id : BIGINT <<FK -> ADMINS.id>>
+    version : BIGINT
+}
+
+entity "JOB_POSTINGS" as postings #E8F7F4 {
+    * id : BIGINT <<PK, IDENTITY>>
+    --
+    * title : VARCHAR(150)
+    * company_id : BIGINT <<FK -> ADMINS.id>>
+    * field : VARCHAR(30) <<enum JobField>>
+    * city : VARCHAR(30) <<enum City>>
+    * employment_type : VARCHAR(20) <<enum EmploymentType>>
+    * min_experience_years : INT
+    * required_education : VARCHAR(20) <<enum EducationLevel>>
+    * military_required : BOOLEAN
+    skills : VARCHAR(500)
+    * description : VARCHAR(2000)
+    salary_min : DECIMAL(19,2)
+    salary_max : DECIMAL(19,2)
+    * status : VARCHAR(20) <<OPEN | CLOSED>>
+    * created_at : TIMESTAMP
+    version : BIGINT
+}
+
+entity "JOB_APPLICATIONS" as applications #F5F0FF {
+    * id : BIGINT <<PK, IDENTITY>>
+    --
+    * reference_no : VARCHAR(40) <<UNIQUE>>
+    * posting_id : BIGINT <<FK -> JOB_POSTINGS.id>>
+    * applicant_id : BIGINT <<FK -> JOB_SEEKERS.id>>
+    * status : VARCHAR(20) <<PENDING | REVIEWING | ACCEPTED | REJECTED | WITHDRAWN>>
+    cover_letter : VARCHAR(1000)
+    reviewed_by_id : BIGINT <<FK -> ADMINS.id, NULL>>
+    reviewed_at : TIMESTAMP
+    updated_at : TIMESTAMP
+    * created_at : TIMESTAMP
+    version : BIGINT
+}
+
+entity "AUDIT_EVENTS" as audits #F7F7F7 {
+    * id : BIGINT <<PK, IDENTITY>>
+    --
+    * type : VARCHAR(40) <<enum AuditEventType>>
+    * actor_username : VARCHAR(60)
+    job_seeker_id : BIGINT <<FK -> JOB_SEEKERS.id, NULL>>
+    reference_no : VARCHAR(40)
+    * message : VARCHAR(500)
+    ip_address : VARCHAR(45)
+    * created_at : TIMESTAMP
+}
+
+admins ||--o{ seekers : "1 : N  (admin_id)"
+admins ||--o{ postings : "1 : N  (company_id)"
+seekers ||--o{ applications : "1 : N  (applicant_id)"
+postings ||--o{ applications : "1 : N  (posting_id)"
+admins |o--o{ applications : "0..1 : N  (reviewed_by_id)"
+seekers |o--o{ audits : "0..1 : N  (job_seeker_id)"
+
+note bottom of applications
+  Unique constraint (posting_id, applicant_id):
+  one application per seeker and posting.
+end note
+
+note bottom of seekers
+  Unique keys are enforced in the database and
+  checked in AuthService / JobSeekerService.
+  Passwords are BCrypt hashes only.
+end note
+@enduml
